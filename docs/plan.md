@@ -19,16 +19,16 @@ certificado Samsung.
 - **Brecha principal:** el código usa cronómetro de inicio y fin; el prototipo registra a posteriori con el
   dial. Eso cambia la UI y añade campos al modelo de datos.
 
-## Decisiones abiertas
+## Decisiones
 
-El estilo ya está decidido: Nube. Quedan tres decisiones abiertas, con la recomendación propuesta.
+Decididas el 2026-12-13: estilo Nube (elegido por Nacho) y el resto según la recomendación.
 
 | Decisión | Recomendación | Por qué | Se necesita en |
 | --- | --- | --- | --- |
 | Estilo visual | **Decidido: Nube** (pastel, Nunito, discos rellenos) | Elegido por Nacho el 2026-12-13. Noche puede llegar en la fase 5 como modo nocturno si Nube deslumbra de noche. | Fase 2 |
-| Sueño | Fuera de la v1; revisarlo tras una semana de uso | El anillo admite 8 botones y los 8 actuales son más frecuentes. Los datos antiguos de sueño se conservan. | Fase 5 |
-| Datos del biberón y la medicina | Biberón con ml (pasos de 10 ml); medicina sin dosis en la v1 | La cantidad es lo que suele preguntar el pediatra; la dosis cabe mejor en el móvil. | Fase 1 |
-| Cronómetro en vivo | Mantenerlo como alternativa al dial | Permite registrar en el momento sin calcular la duración después. | Fase 2 |
+| Sueño | **Decidido:** fuera de la v1; revisarlo tras una semana de uso | El anillo admite 8 botones y los 8 actuales son más frecuentes. Los datos antiguos de sueño se conservan. | Fase 5 |
+| Datos del biberón y la medicina | **Decidido:** biberón con ml (pasos de 10 ml); medicina por nombre de una lista, sin dosis | La cantidad es lo que suele preguntar el pediatra; la dosis cabe mejor en el móvil. | Fase 1 |
+| Cronómetro en vivo | **Decidido:** mantenerlo como alternativa al dial | Permite registrar en el momento sin calcular la duración después. | Fase 2 |
 
 ## Fases e hitos
 
@@ -38,21 +38,21 @@ Cada fase termina con `npm run check` en verde y un PR revisado; las fases 0 a 3
 
 Hito: estilo elegido y el plan en `docs/`.
 
-- [ ] Cerrar las decisiones abiertas (estilo ya elegido: Nube).
-- [ ] Pasar los tokens del estilo (colores, tipografía, tamaños) a `docs/diseno.md`.
-- [ ] Comprobar si la fuente del estilo (Nunito) se puede empaquetar en el `.wgt` por
-      licencia y peso; si no, usar la fuente del sistema.
+- [x] Cerrar las decisiones abiertas: estilo Nube; resto según la recomendación (2026-12-13).
+- [x] Pasar los tokens del estilo (colores, tipografía, tamaños) a [`docs/diseno.md`](diseno.md).
+- [x] Comprobar si la fuente del estilo (Nunito) se puede empaquetar en el `.wgt` por
+      licencia y peso: OFL 1.1, se empaqueta local en `.woff`/`.ttf` (ver `docs/diseno.md`).
 
 ### Fase 1 · Modelo de datos v2 (1–2 días)
 
 Hito: `events.js` soporta registros a posteriori y migra los datos v1 sin pérdidas.
 
-- [ ] Subir `SCHEMA_VERSION` a 2 y añadir campos opcionales: `amount` y `unit` para biberón, `source`
-      (`dial` o `timer`).
-- [ ] Función `logPast(type, durationMin, agoMin)` que calcula `start` y `end` a partir del dial.
-- [ ] Funciones de resumen: última toma (lado, duración, hace cuánto) y lado sugerido.
-- [ ] Pasos del dial como lógica pura: 1 min por muesca hasta 1 h, luego 5 min.
-- [ ] Tests primero: migración v1 → v2, datos corruptos, timestamp 0, límite de 2000 eventos, deshacer.
+- [x] Subir `SCHEMA_VERSION` a 2 y añadir campos opcionales: `amount` y `unit` para biberón, `med`, `source`
+      (`tap`, `timer` o `dial`).
+- [x] Función `store.logPast(type, { durationMin, agoMin, amount, med })` que calcula `start` y `end` a partir del dial.
+- [x] Resumen: `lastFeed()`, `suggestedSide()` y `daySummary()`; deshacer quita lo último registrado.
+- [x] Pasos del dial como lógica pura (`DIAL`, `dialMove`, `dialIndexOf`): 1 min por muesca hasta 1 h, luego 5 min.
+- [x] Tests primero (`tests/events.v2.test.js`): migración v1 → v2, datos corruptos, timestamp 0, límite de 2000 eventos, deshacer.
 
 ### Fase 2 · Prototipo a código (3–5 días)
 
@@ -108,6 +108,5 @@ Hito: una semana registrando tomas reales sin perder datos.
 
 ## Próximos pasos
 
-1. Confirmar las tres decisiones abiertas.
-2. Empezar la fase 1 (modelo de datos v2 con tests) en un PR; no depende del estilo.
-3. Buscar un PC x86-64 para la fase 3 mientras se hace la fase 2.
+1. Fase 2: llevar el prototipo (estilo Nube) a `app/`.
+2. Buscar un PC x86-64 para la fase 3 mientras se hace la fase 2.
