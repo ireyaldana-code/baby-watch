@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run lint)",
+      "Bash(npm run check)",
+      "Bash(npm run preview)",
+      "Bash(npm ci)",
+      "Bash(npm install)",
+      "Bash(npx eslint:*)",
+      "Bash(node --test:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(scripts/build.sh:*)",
+      "Bash(tizen build-web:*)",
+      "Bash(tizen package:*)",
+      "Bash(tizen version)",
+      "Bash(sdb devices)",
+      "Bash(sdb connect:*)",
+      "Bash(sdb dlog:*)"
+    ],
+    "ask": [
+      "Bash(scripts/deploy.sh:*)",
+      "Bash(tizen install:*)",
+      "Bash(tizen uninstall:*)",
+      "Bash(tizen run:*)",
+      "Bash(sdb shell:*)",
+      "Bash(sdb push:*)",
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Read(./certs/**)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/profiles.xml)",
+      "Read(~/tizen-studio-data/keystore/**)",
+      "Bash(git push --force:*)",
+      "Bash(rm -rf /:*)"
+    ]
+  }
+}

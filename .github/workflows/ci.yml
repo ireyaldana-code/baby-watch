@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint (app/ debe ser ES5 para el motor web del Gear S3)
+        run: npm run lint
+      - name: Tests de la lógica de eventos
+        run: npm test
+      - name: Validar config.xml
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET, re, sys
+          ns = {'w': 'http://www.w3.org/ns/widgets', 't': 'http://tizen.org/ns/widgets'}
+          root = ET.parse('app/config.xml').getroot()
+          app = root.find('t:application', ns)
+          pkg = app.get('package')
+          assert re.fullmatch(r'[A-Za-z0-9]{10}', pkg), 'package debe tener 10 caracteres alfanuméricos'
+          assert app.get('id').startswith(pkg + '.'), 'application id debe empezar por el package'
+          assert root.find('t:profile', ns).get('name') == 'wearable'
+          print('config.xml OK:', app.get('id'), root.get('version'))
+          PY

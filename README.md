@@ -1,0 +1,49 @@
+# BebeLog · app de registro del bebé para Gear S3 Frontier
+
+App para el reloj **Samsung Gear S3 Frontier** (Tizen) que permite registrar con un toque:
+
+- 🤱 Tomas de **pecho izquierdo / derecho** (con cronómetro: toque para empezar, toque para parar)
+- 🍼 Biberón · 💩 Caca · 💧 Pis · 🛁 Baño · 😴 Sueño (cronómetro) · 💊 Medicina
+
+En el centro de la esfera se ve **cuánto hace de la última toma** (o el cronómetro en curso).
+Girando el bisel se pasa al **historial**. Cada registro se puede **deshacer** durante 4 s.
+
+## Stack
+
+Tizen Web App (`.wgt`) en HTML/CSS/JS **ES5**, sin dependencias de runtime. Datos en `localStorage`
+del reloj. Por qué y cómo instalar las herramientas: [docs/tizen-setup.md](docs/tizen-setup.md).
+
+## Empezar
+
+```bash
+npm ci
+npm run check      # lint (ES5) + tests
+npm run preview    # http://localhost:8080 en una ventana de 360x360
+```
+
+Para instalar en el reloj (necesita Tizen Studio en un PC x86-64 y un certificado Samsung):
+
+```bash
+scripts/build.sh                 # -> dist/BebeLog.wgt
+scripts/deploy.sh <ip_del_reloj> # instala y lanza por Wi-Fi
+```
+
+## Desarrollo con Claude Code
+
+El repo está preparado para trabajo agéntico:
+
+- [`CLAUDE.md`](CLAUDE.md): contexto, comandos, convenciones y definición de hecho.
+- [`.claude/settings.json`](.claude/settings.json): permisos (lint/tests libres; instalar en el reloj
+  y `git push` piden confirmación; certificados bloqueados).
+- [`.claude/skills/`](.claude/skills): skills del proyecto — `tizen-build-package`, `deploy-to-watch`,
+  `circular-ui`, `add-event-type`, `preview-in-browser`.
+- CI en GitHub Actions: lint ES5, tests y validación de `config.xml` en cada push/PR.
+
+## Estructura
+
+```
+app/        proyecto Tizen (config.xml, index.html, css/, js/)
+tests/      tests con node:test (+ jsdom para la UI)
+scripts/    build.sh y deploy.sh
+docs/       stack y setup de Tizen
+```

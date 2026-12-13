@@ -1,0 +1,126 @@
+/* Pantalla circular 360x360 (Gear S3). Fondo negro: ahorra batería en AMOLED. */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 360px;
+  height: 360px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: "SamsungOneUI", "TizenSans", sans-serif;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/* ---------- Home ---------- */
+#ring { position: absolute; top: 0; left: 0; width: 360px; height: 360px; }
+
+.ev-btn {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  color: #000;
+  font-size: 20px;
+  font-weight: bold;
+  padding: 0;
+  outline: none;
+}
+
+.ev-btn:active { opacity: 0.6; }
+
+.ev-btn.active {
+  box-shadow: 0 0 0 4px #fff;
+  -webkit-animation: pulse 1.5s infinite;
+  animation: pulse 1.5s infinite;
+}
+
+@-webkit-keyframes pulse { 50% { opacity: 0.55; } }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+#center {
+  position: absolute;
+  top: 100px;
+  left: 80px;
+  width: 200px;
+  height: 160px;
+  text-align: center;
+}
+
+#center-title { font-size: 16px; color: #aaa; margin-top: 18px; }
+#center-main { font-size: 26px; font-weight: bold; margin-top: 6px; }
+#center-sub { font-size: 14px; color: #ccc; margin-top: 4px; min-height: 20px; }
+
+#to-history {
+  margin-top: 8px;
+  width: 48px;
+  height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: #333;
+  color: #fff;
+  font-size: 22px;
+  outline: none;
+}
+
+/* ---------- Historial ---------- */
+#history { overflow-y: auto; }
+
+#history h1 {
+  font-size: 20px;
+  text-align: center;
+  margin: 28px 0 8px;
+}
+
+#history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 50px 80px; /* márgenes amplios: las esquinas no se ven en una pantalla redonda */
+}
+
+#history-list li {
+  font-size: 18px;
+  padding: 10px 0;
+  border-bottom: 1px solid #222;
+}
+
+#history-list li.empty { text-align: center; color: #888; border: 0; }
+
+#history-list .dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+#history-list .time { color: #aaa; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: absolute;
+  left: 60px;
+  width: 240px;
+  bottom: 24px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: #222;
+  color: #fff;
+  font-size: 16px;
+  text-align: center;
+  display: none;
+}
+
+.toast.show { display: block; }
+.toast.undoable { background: #3a3a7a; }

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no">
+  <title>BebeLog</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="home" class="screen">
+    <div id="ring"></div>
+    <div id="center">
+      <div id="center-title">Última toma</div>
+      <div id="center-main">—</div>
+      <div id="center-sub"></div>
+      <button id="to-history" aria-label="Historial">≡</button>
+    </div>
+  </div>
+
+  <div id="history" class="screen" style="display:none">
+    <h1>Historial</h1>
+    <ul id="history-list"></ul>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/events.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

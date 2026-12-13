@@ -1,0 +1,33 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Salidas de build Tizen
+app/.buildResult/
+.buildResult/
+dist/
+*.wgt
+
+# Certificados y perfiles de firma: NUNCA al repo
+certs/*
+!certs/README.md
+*.p12
+*.pfx
+*.pem
+profiles.xml
+.tizen-profile
+
+# Tizen Studio / IDEs
+.project
+.tproject
+.settings/
+.sign/
+.vscode/
+.idea/
+
+# Claude Code: ajustes locales personales
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
