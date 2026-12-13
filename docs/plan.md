@@ -69,6 +69,16 @@ Hito: la vista previa a 360×360 se comporta como el prototipo en el estilo eleg
 - [x] Botón atrás coherente en cada pantalla; textos de 12 caracteres como máximo.
 - [x] Ampliar `ui.smoke.test.js` con el flujo del dial y capturas con la skill `preview-in-browser`.
 
+### Extra · Aviso «¡Toca toma!» (hecho, 2026-12-13)
+
+Pedido por Nacho: alarma 3 h después del inicio de cada toma.
+
+- [x] `store.feedAlarmAt()`: inicio de la toma más reciente (pecho, biberón o cronómetro en curso) + 3 h.
+- [x] `tizen.alarm` abre la app a esa hora aunque esté cerrada; se reprograma al guardar, deshacer,
+      borrar o cancelar. Privilegios `alarm` y `power` en `config.xml`.
+- [x] Pantalla «¡Toca toma!» con el pecho que toca y vibración repetida ~30 s; «Vale» o atrás la apaga.
+- [ ] Probar en el reloj (fase 3): que la alarma despierte la pantalla con la app cerrada.
+
 ### Fase 3 · Primera instalación en el reloj (1 día, necesita PC x86-64)
 
 Hito: BebeLog instalado y abierto en el Gear S3.
@@ -94,7 +104,7 @@ Hito: una semana registrando tomas reales sin perder datos.
 - [ ] Resumen del día: tomas, pañales y tiempo total al pecho.
 - [ ] Sueño, si se echa de menos.
 - [ ] Modo nocturno con el estilo Noche, si Nube deslumbra de noche.
-- [ ] Aviso opcional de "toca toma" tras X horas.
+- [ ] Hacer configurable el tiempo del aviso (hoy fijo en 3 h).
 
 ## Riesgos y dependencias
 

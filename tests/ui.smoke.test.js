@@ -179,3 +179,40 @@ test('registro: agrupa por día, el bisel recorre filas y se borra con confirmac
   assert.ok(u.visible('home'));
   u.close();
 });
+
+test('aviso «toca toma»: se programa 3 h tras el inicio y sale al llegar la hora', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=feed_left]').click();
+  u.$('dial-cta').click();
+  u.$('dial-cta').click(); // 10 min, empezó hace 10 min
+  const ev = u.saved().events[0];
+  const rec = JSON.parse(u.w.localStorage.getItem('bebelog.alarm'));
+  assert.equal(rec.at, ev.start + 3 * 3600000);
+  assert.equal(rec.acked, false);
+  u.$('toast-undo').click(); // deshacer quita también la alarma
+  assert.equal(u.w.localStorage.getItem('bebelog.alarm'), null);
+  u.close();
+});
+
+test('aviso «toca toma»: al abrir la app a su hora se muestra y «Vale» lo apaga', () => {
+  const now = Date.now();
+  const start = now - 3 * 3600000 - 60000; // empezó hace 3 h y 1 min
+  const saved = JSON.stringify({ version: 2, active: {}, events: [
+    { id: 'x', type: 'feed_right', start, end: start + 15 * 60000, note: '' }
+  ] });
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8').replace(/<script src="[^"]+"><\/script>/g, '');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+  const w = dom.window;
+  w.localStorage.setItem('bebelog.v1', saved);
+  w.localStorage.setItem('bebelog.alarm', JSON.stringify({ at: start + 3 * 3600000, id: '1', acked: false }));
+  w.eval(fs.readFileSync(path.join(APP, 'js/events.js'), 'utf8'));
+  w.eval(fs.readFileSync(path.join(APP, 'js/app.js'), 'utf8'));
+  w.dispatchEvent(new w.Event('load'));
+  const d = w.document;
+  assert.equal(d.getElementById('alarm').style.display, 'block');
+  assert.match(d.getElementById('alarm-side').textContent, /Toca izquierdo/);
+  d.getElementById('alarm-ok').click();
+  assert.equal(d.getElementById('home').style.display, 'block');
+  assert.equal(JSON.parse(w.localStorage.getItem('bebelog.alarm')).acked, true);
+  w.close();
+});

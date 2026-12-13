@@ -9,6 +9,8 @@
  *   - dial:   pasos con el bisel (duración / ml / medicina y luego "¿cuándo?") y Guardar.
  *   - chrono: cronómetro de una toma en curso (sobrevive a cerrar la app).
  *   - log:    registro por días; el bisel recorre filas; tocar la marcada ofrece borrarla.
+ *   - alarm:  aviso "¡Toca toma!" 3 h después del inicio de la última toma (pecho o biberón).
+ *             Se programa con tizen.alarm, que abre la app a esa hora aunque esté cerrada.
  * Controles físicos:
  *   - Bisel (`rotarydetent`, detail.direction "CW"/"CCW").
  *   - Atrás (`tizenhwkey` "back"): paso anterior del dial / inicio / salir de la app.
@@ -72,6 +74,10 @@
     confirmId: null
   };
   var toastTimer = null;
+  var buzzTimer = null;
+  var BUZZ_MS = 2500;      // vibración repetida mientras el aviso está en pantalla
+  var BUZZ_MAX = 12;       // ~30 s como mucho
+  var buzzCount = 0;
   var tickTimer = null;
 
   function $(id) { return document.getElementById(id); }
@@ -297,6 +303,7 @@
     var type = ui.flow.type;
     store.start(type);
     ui.flow = null;
+    syncAlarm();
     vibrate();
     openChrono(type);
   }
@@ -329,6 +336,7 @@
 
   function cancelChrono() {
     store.cancel(ui.chronoType);
+    syncAlarm();
     ui.chronoType = null;
     show('home');
   }
@@ -421,6 +429,7 @@
   function confirmDelete() {
     if (ui.confirmId !== null) { store.remove(ui.confirmId); }
     ui.confirmId = null;
+    syncAlarm();
     vibrate();
     renderLog();
   }
@@ -431,7 +440,7 @@
   }
 
   // ---------- Navegación ----------
-  var SCREENS = ['home', 'dial', 'chrono', 'log'];
+  var SCREENS = ['home', 'dial', 'chrono', 'log', 'alarm'];
 
   function show(name) {
     ui.screen = name;
@@ -447,6 +456,100 @@
     else if (ui.screen === 'dial') { renderDial(); }
     else if (ui.screen === 'chrono') { renderChrono(); }
     else if (ui.screen === 'log') { renderLog(); }
+    else if (ui.screen === 'alarm') { renderAlarm(); }
+  }
+
+  // ---------- Aviso "toca toma" ----------
+  function loadAlarm() {
+    try {
+      var rec = JSON.parse(window.localStorage.getItem(E.ALARM_KEY));
+      return rec && typeof rec.at === 'number' ? rec : null;
+    } catch (ignore) {
+      return null;
+    }
+  }
+
+  function saveAlarm(rec) {
+    try {
+      if (rec) { window.localStorage.setItem(E.ALARM_KEY, JSON.stringify(rec)); }
+      else { window.localStorage.removeItem(E.ALARM_KEY); }
+    } catch (ignore) { /* sin almacenamiento: el aviso en pantalla sigue funcionando */ }
+  }
+
+  function appId() {
+    try { return window.tizen.application.getCurrentApplication().appInfo.id; } catch (ignore) { return null; }
+  }
+
+  // Ajusta la alarma del sistema a la última toma. Llamar tras cualquier cambio en las tomas.
+  function syncAlarm() {
+    var rec = loadAlarm();
+    // Si el aviso está sonando y no hay una toma nueva, no lo tocamos.
+    var target = store.feedAlarmAt();
+    if (E.alarmDue(rec, Date.now()) && (target === null || target <= rec.at)) { return; }
+    var plan = E.planAlarm(rec, target, Date.now());
+    if (plan.removeId) {
+      try { window.tizen.alarm.remove(plan.removeId); } catch (ignore) { /* ya no existía o sin API */ }
+    }
+    if (plan.add !== null) {
+      try {
+        var id = appId();
+        if (id) {
+          var alarm = new window.tizen.AlarmAbsolute(new Date(plan.add));
+          window.tizen.alarm.add(alarm, id);
+          plan.rec.id = alarm.id;
+        }
+      } catch (err) {
+        // En el navegador no hay tizen: el aviso saldrá igualmente si la app está abierta.
+        plan.rec.id = null;
+      }
+    }
+    if (plan.rec !== rec) { saveAlarm(plan.rec); }
+  }
+
+  function checkAlarm() {
+    if (ui.screen === 'alarm') { return; }
+    if (E.alarmDue(loadAlarm(), Date.now())) {
+      ui.flow = null;
+      show('alarm');
+      startBuzz();
+    }
+  }
+
+  function renderAlarm() {
+    var any = store.lastOfAny(E.ALARM_TYPES);
+    var side = store.suggestedSide();
+    $('alarm-side').textContent = side ? 'Toca ' + SIDE_NAMES[side].toLowerCase() : '';
+    $('alarm-side').style.color = side ? colorOf(side) : '#f7f4f0';
+    $('alarm-last').textContent = any ? labelOf(any.type) + ' ' + E.formatAgo(any.start, Date.now()) : '';
+  }
+
+  function startBuzz() {
+    stopBuzz();
+    buzzCount = 0;
+    try { window.tizen.power.turnScreenOn(); } catch (ignore) { /* sin API en el navegador */ }
+    buzz();
+    buzzTimer = setInterval(buzz, BUZZ_MS);
+  }
+
+  function buzz() {
+    buzzCount++;
+    if (buzzCount > BUZZ_MAX) { stopBuzz(); return; }
+    try { if (navigator.vibrate) { navigator.vibrate([600, 300, 600]); } } catch (ignore) { /* sin vibración */ }
+  }
+
+  function stopBuzz() {
+    if (buzzTimer) { clearInterval(buzzTimer); buzzTimer = null; }
+    try { if (navigator.vibrate) { navigator.vibrate(0); } } catch (ignore) { /* sin vibración */ }
+  }
+
+  function ackAlarm() {
+    var rec = loadAlarm();
+    if (rec) {
+      rec.acked = true;
+      saveAlarm(rec);
+    }
+    stopBuzz();
+    show('home');
   }
 
   function onRotary(evt) {
@@ -464,6 +567,10 @@
   }
 
   function goBack() {
+    if (ui.screen === 'alarm') {
+      ackAlarm();
+      return true;
+    }
     if (ui.screen === 'dial' && ui.flow && ui.flow.step > 0) {
       ui.flow.step--;
       renderDial();
@@ -491,6 +598,7 @@
 
   // ---------- Toast y utilidades ----------
   function saved(ev) {
+    syncAlarm();
     vibrate();
     var detail = E.formatDetail(ev);
     toast('✓ ' + labelOf(ev.type) + (detail ? ' · ' + detail : ''));
@@ -510,6 +618,7 @@
 
   function onUndo() {
     store.undo();
+    syncAlarm();
     hideToast();
     render();
   }
@@ -520,6 +629,7 @@
 
   // Solo hace falta refrescar cada segundo en inicio (hace cuánto / cronómetro) y en el cronómetro.
   function tick() {
+    checkAlarm();
     if (ui.screen === 'home' || ui.screen === 'chrono') { render(); }
   }
 
@@ -528,6 +638,7 @@
       clearInterval(tickTimer);
       tickTimer = null;
     } else {
+      checkAlarm();
       render();
       startTick();
     }
@@ -549,10 +660,13 @@
     $('log-delete').addEventListener('click', confirmDelete);
     $('log-keep').addEventListener('click', cancelDelete);
     $('toast-undo').addEventListener('click', onUndo);
+    $('alarm-ok').addEventListener('click', ackAlarm);
     document.addEventListener('rotarydetent', onRotary);
     window.addEventListener('tizenhwkey', onHwKey);
     document.addEventListener('visibilitychange', onVisibility);
     show('home');
+    syncAlarm();   // por si se actualizó la app o se perdió la alarma del sistema
+    checkAlarm();  // si nos ha abierto la alarma, enseña el aviso
     startTick();
   }
 

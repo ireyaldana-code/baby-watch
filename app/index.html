@@ -65,6 +65,17 @@
     </div>
   </div>
 
+  <!-- Aviso "toca toma": 3 h después del inicio de la última toma -->
+  <div id="alarm" class="screen" style="display:none">
+    <svg class="arc" width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
+      <circle id="alarm-ring" class="arc-alarm pulse" cx="180" cy="180" r="166"></circle>
+    </svg>
+    <div class="alarm-title">¡Toca toma!</div>
+    <div id="alarm-side" class="alarm-side"></div>
+    <div id="alarm-last" class="alarm-last"></div>
+    <button id="alarm-ok" class="cta">Vale</button>
+  </div>
+
   <div id="toast" class="toast">
     <span id="toast-text" class="toast-text"></span>
     <button id="toast-undo" class="toast-undo">Deshacer</button>

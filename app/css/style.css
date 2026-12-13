@@ -267,6 +267,21 @@ button {
 }
 .cta.danger { background: #ff8fab; }
 
+/* ---------- Aviso "toca toma" ---------- */
+.arc-alarm { fill: none; stroke: #ffd6e0; stroke-width: 12; }
+.alarm-title, .alarm-side, .alarm-last {
+  position: absolute;
+  left: 40px;
+  width: 280px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.alarm-title { top: 70px; font-size: 40px; font-weight: 800; line-height: 50px; color: #ffd6e0; }
+.alarm-side { top: 128px; font-size: 26px; font-weight: 800; line-height: 34px; }
+.alarm-last { top: 170px; font-size: 16px; line-height: 22px; color: #a8a29e; }
+#alarm-ok { top: 236px; background: #ffd6e0; }
+
 /* ---------- Toast con Deshacer ---------- */
 .toast {
   position: absolute;

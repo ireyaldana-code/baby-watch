@@ -37,6 +37,10 @@
   };
 
   var FEED_SIDES = ['feed_left', 'feed_right'];
+  // Tomas que activan el aviso de "toca toma" (pecho y biberón).
+  var ALARM_TYPES = ['feed_left', 'feed_right', 'bottle'];
+  var ALARM_AFTER_MIN = 180; // 3 h desde el INICIO de la toma
+  var ALARM_RING_MIN = 60;   // pasada 1 h sin verlo, ya no se muestra el aviso
   var MIN_MS = 60000;
   var SOURCES = { tap: true, timer: true, dial: true };
 
@@ -273,6 +277,19 @@
         }
         return null;
       },
+      // Hora (ms) a la que debe sonar el aviso: inicio de la toma más reciente + 3 h,
+      // contando también un cronómetro en curso. null si no hay tomas.
+      feedAlarmAt: function () {
+        var latest = null;
+        for (var i = 0; i < state.events.length; i++) {
+          if (ALARM_TYPES.indexOf(state.events[i].type) !== -1) { latest = state.events[i].start; break; }
+        }
+        for (var j = 0; j < ALARM_TYPES.length; j++) {
+          var t = ALARM_TYPES[j];
+          if (isRunning(t) && (latest === null || state.active[t] > latest)) { latest = state.active[t]; }
+        }
+        return latest === null ? null : latest + ALARM_AFTER_MIN * MIN_MS;
+      },
       // Última toma de pecho (izquierdo o derecho); el biberón no cuenta para el lado.
       lastFeed: lastFeed,
       // Pecho que toca: el contrario al de la última toma, o null si no hay ninguna.
@@ -347,6 +364,28 @@
     return h ? h + ':' + mm + ':' + ss : mm + ':' + ss;
   }
 
+  /*
+   * Decide qué hacer con la alarma del sistema. Sin DOM ni tizen: testeable.
+   *   rec:    alarma guardada { at: ms, id: "id de tizen"|null, acked: bool } o null
+   *   target: hora deseada (store.feedAlarmAt()) o null
+   * Devuelve { removeId: id a quitar del sistema o null, add: ms a programar o null, rec: nuevo registro }.
+   */
+  function planAlarm(rec, target, nowMs) {
+    if (rec && rec.at === target) { return { removeId: null, add: null, rec: rec }; }
+    var plan = { removeId: rec && rec.id ? rec.id : null, add: null, rec: null };
+    if (typeof target === 'number' && target > nowMs) {
+      plan.add = target;
+      plan.rec = { at: target, id: null, acked: false };
+    }
+    return plan;
+  }
+
+  // ¿Hay que mostrar ahora el aviso de "toca toma"?
+  function alarmDue(rec, nowMs) {
+    return !!rec && typeof rec.at === 'number' && !rec.acked &&
+      nowMs >= rec.at && nowMs - rec.at < ALARM_RING_MIN * MIN_MS;
+  }
+
   // Texto corto con el dato del evento: "14 min", "90 ml", "Vitamina D" o "".
   function formatDetail(ev) {
     if (typeof ev.end === 'number') { return Math.round((ev.end - ev.start) / MIN_MS) + ' min'; }
@@ -374,6 +413,11 @@
     SCHEMA_VERSION: SCHEMA_VERSION,
     EVENT_TYPES: EVENT_TYPES,
     FEED_SIDES: FEED_SIDES,
+    ALARM_TYPES: ALARM_TYPES,
+    ALARM_AFTER_MIN: ALARM_AFTER_MIN,
+    ALARM_KEY: 'bebelog.alarm',
+    planAlarm: planAlarm,
+    alarmDue: alarmDue,
     DIAL: DIAL,
     dialMove: dialMove,
     dialIndexOf: dialIndexOf,
