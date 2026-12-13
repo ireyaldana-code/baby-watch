@@ -72,12 +72,18 @@ test('pecho: duración con el bisel, «¿cuándo empezó?», guardar y deshacer'
   u.back(); // atrás vuelve al paso anterior
   assert.equal(u.$('dial-question').textContent, '¿Cuánto rato?');
   u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  assert.equal(u.$('dial-question').textContent, '¿Aviso en?');
+  assert.match(u.$('dial-big').textContent, /^3:00h$/); // 3 h por defecto
+  assert.match(u.$('dial-sub').textContent, /^sonará a las \d\d:\d\d$/);
+  assert.equal(u.$('dial-cta').textContent, 'Guardar');
   u.$('dial-cta').click(); // Guardar
   assert.ok(u.visible('home'));
   const ev = u.saved().events[0];
   assert.equal(ev.type, 'feed_left');
   assert.equal(ev.end - ev.start, 14 * 60000);
   assert.equal(ev.source, 'dial');
+  assert.equal(ev.alarmMin, 180);
   assert.equal(u.$('center-main').textContent, 'Izquierdo');
   assert.match(u.$('center-detail').textContent, /14 min · toca Der\./);
   assert.match(u.$('toast-text').textContent, /Pecho izq\. · 14 min/);
@@ -94,6 +100,8 @@ test('biberón guarda ml y medicina guarda el nombre', () => {
   u.rotate('CW', 3);
   u.$('dial-cta').click();
   u.$('dial-cta').click();
+  assert.equal(u.$('dial-question').textContent, '¿Aviso en?'); // el biberón también avisa
+  u.$('dial-cta').click();
   u.d.querySelector('[data-type=medicine]').click();
   u.rotate('CW', 2);
   assert.equal(u.$('dial-big').textContent, 'Vitamina D');
@@ -104,6 +112,8 @@ test('biberón guarda ml y medicina guarda el nombre', () => {
   const med = evs.find((e) => e.type === 'medicine');
   assert.equal(bottle.amount, 120);
   assert.equal(bottle.unit, 'ml');
+  assert.equal(bottle.alarmMin, 180);
+  assert.equal(med.alarmMin, undefined); // la medicina no lleva aviso
   assert.equal(med.med, 'Vitamina D');
   u.close();
 });
@@ -122,7 +132,12 @@ test('cronómetro: sigue al volver al inicio y se para desde el centro', () => {
   const u = boot();
   u.d.querySelector('[data-type=feed_right]').click();
   u.$('dial-chrono').click();
+  assert.equal(u.$('dial-question').textContent, '¿Aviso en?'); // pregunta el aviso antes de empezar
+  u.rotate('CCW', 2); // 2 h 30
+  assert.equal(u.$('dial-cta').textContent, 'Empezar');
+  u.$('dial-cta').click();
   assert.ok(u.visible('chrono'));
+  assert.equal(u.saved().activeAlarm.feed_right, 150);
   u.back();
   assert.ok(u.visible('home'));
   assert.equal(u.$('center-title').textContent, 'EN CURSO');
@@ -133,6 +148,7 @@ test('cronómetro: sigue al volver al inicio y se para desde el centro', () => {
   const ev = u.saved().events[0];
   assert.equal(ev.type, 'feed_right');
   assert.equal(ev.source, 'timer');
+  assert.equal(ev.alarmMin, 150);
   u.close();
 });
 
@@ -163,10 +179,11 @@ test('registro: agrupa por día, el bisel recorre filas y se borra con confirmac
   const u = boot(saved);
   u.d.querySelector('[data-type=log]').click();
   assert.ok(u.visible('log'));
-  assert.equal(u.d.querySelectorAll('.log-row').length, 3);
+  assert.equal(u.d.querySelectorAll('.log-row').length, 4); // fila del aviso + 3 eventos
+  assert.match(u.d.querySelector('.alarm-row').textContent, /Aviso/);
   assert.ok(u.d.querySelectorAll('.log-day').length >= 2);
   assert.match(u.$('log-summary').textContent, /Hoy: 1 tomas · 0 cacas · 1 pis/);
-  u.rotate('CW');
+  u.rotate('CW', 2);
   const sel = u.d.querySelector('.log-row.sel');
   assert.match(sel.textContent, /Biberón.*60 ml/);
   sel.click(); // tocar la fila marcada pide confirmación
@@ -174,7 +191,7 @@ test('registro: agrupa por día, el bisel recorre filas y se borra con confirmac
   u.rotate('CW'); // el bisel no mueve la lista mientras se confirma
   u.$('log-delete').click();
   assert.deepEqual(u.saved().events.map((e) => e.id), ['a', 'c']);
-  assert.equal(u.d.querySelectorAll('.log-row').length, 2);
+  assert.equal(u.d.querySelectorAll('.log-row').length, 3);
   u.back();
   assert.ok(u.visible('home'));
   u.close();
@@ -184,7 +201,8 @@ test('aviso «toca toma»: se programa 3 h tras el inicio y sale al llegar la ho
   const u = boot();
   u.d.querySelector('[data-type=feed_left]').click();
   u.$('dial-cta').click();
-  u.$('dial-cta').click(); // 10 min, empezó hace 10 min
+  u.$('dial-cta').click();
+  u.$('dial-cta').click(); // 10 min, empezó hace 10 min, aviso 3 h
   const ev = u.saved().events[0];
   const rec = JSON.parse(u.w.localStorage.getItem('bebelog.alarm'));
   assert.equal(rec.at, ev.start + 3 * 3600000);
@@ -215,4 +233,43 @@ test('aviso «toca toma»: al abrir la app a su hora se muestra y «Vale» lo ap
   assert.equal(d.getElementById('home').style.display, 'block');
   assert.equal(JSON.parse(w.localStorage.getItem('bebelog.alarm')).acked, true);
   w.close();
+});
+
+test('el aviso se cambia desde la primera fila del registro y se recuerda como valor por defecto', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=bottle]').click();
+  u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  u.$('dial-cta').click(); // biberón, aviso 3 h
+  const start = u.saved().events[0].start;
+  u.d.querySelector('[data-type=log]').click();
+  const row = u.d.querySelector('.alarm-row');
+  assert.ok(row.className.indexOf('sel') !== -1);
+  assert.match(row.textContent, /3 h tras la toma/);
+  row.click(); // marcada: abre el dial del aviso
+  assert.ok(u.visible('dial'));
+  assert.equal(u.$('dial-question').textContent, '¿Aviso en?');
+  u.rotate('CW', 2); // 3 h 30
+  u.$('dial-cta').click();
+  assert.ok(u.visible('home'));
+  assert.equal(u.saved().events[0].alarmMin, 210);
+  assert.equal(JSON.parse(u.w.localStorage.getItem('bebelog.alarm')).at, start + 210 * 60000);
+  // Desactivarlo del todo
+  u.d.querySelector('[data-type=log]').click();
+  u.d.querySelector('.alarm-row').click();
+  u.rotate('CCW', 50);
+  assert.equal(u.$('dial-big').textContent, 'Sin aviso');
+  u.$('dial-cta').click();
+  assert.equal(u.w.localStorage.getItem('bebelog.alarm'), null);
+  // El siguiente biberón propone lo último elegido al registrar (3 h), no lo editado
+  u.d.querySelector('[data-type=bottle]').click();
+  u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  u.rotate('CCW', 4); // 2 h
+  u.$('dial-cta').click();
+  u.d.querySelector('[data-type=bottle]').click();
+  u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  assert.match(u.$('dial-big').textContent, /^2:00h$/); // recuerda el último aviso del biberón
+  u.close();
 });

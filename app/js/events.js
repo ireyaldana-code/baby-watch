@@ -6,20 +6,25 @@
  * nada de let/const, arrow functions, template literals, clases ni async.
  *
  * Formato persistido (localStorage, clave STORAGE_KEY, que no cambia aunque suba la versión):
- *   { "version": 2, "events": [ Event, ... ], "active": { "<type>": startMs } }
+ *   { "version": 3, "events": [ Event, ... ], "active": { "<type>": startMs },
+ *     "activeAlarm": { "<type>": minutos } }      // aviso elegido para un cronómetro en curso (v3)
  * Event:
  *   { "id": "e<ms>-<n>", "type": "<EVENT_TYPES key>", "start": ms, "end": ms|null, "note": "",
  *     "source"?: "tap"|"timer"|"dial",          // cómo se registró (v2)
  *     "amount"?: número, "unit"?: "ml",          // biberón (v2)
- *     "med"?: "Vitamina D" }                     // medicina (v2)
+ *     "med"?: "Vitamina D",                      // medicina (v2)
+ *     "alarmMin"?: minutos }                     // aviso tras el inicio; 0 = sin aviso (v3)
  * Historial de versiones:
  *   v1 -> v2: solo añade campos opcionales; los eventos v1 se conservan tal cual.
+ *   v2 -> v3: añade `alarmMin` opcional y `activeAlarm`; sin `alarmMin` se usa el valor por defecto.
+ *
+ * Ajustes (clave SETTINGS_KEY, aparte del historial): { "alarmMin": { "breast": 180, "bottle": 180 } }
  */
 (function (root) {
   'use strict';
 
   var STORAGE_KEY = 'bebelog.v1';
-  var SCHEMA_VERSION = 2;
+  var SCHEMA_VERSION = 3;
   var MAX_EVENTS = 2000; // el reloj tiene poca memoria: guardamos solo los más recientes
 
   // Catálogo de tipos. `timed: true` => se inicia y se para (duración).
@@ -39,7 +44,8 @@
   var FEED_SIDES = ['feed_left', 'feed_right'];
   // Tomas que activan el aviso de "toca toma" (pecho y biberón).
   var ALARM_TYPES = ['feed_left', 'feed_right', 'bottle'];
-  var ALARM_AFTER_MIN = 180; // 3 h desde el INICIO de la toma
+  var ALARM_AFTER_MIN = 180; // por defecto: 3 h desde el INICIO de la toma
+  var SETTINGS_KEY = 'bebelog.settings';
   var ALARM_RING_MIN = 60;   // pasada 1 h sin verlo, ya no se muestra el aviso
   var MIN_MS = 60000;
   var SOURCES = { tap: true, timer: true, dial: true };
@@ -55,6 +61,7 @@
     duration: range(1, 60, 1).concat(range(65, 180, 5)),                     // minutos
     ago: range(0, 15, 1).concat(range(20, 60, 5), range(75, 720, 15)),      // "hace X min"
     amount: range(10, 300, 10),                                             // ml de biberón
+    alarm: [0].concat(range(30, 360, 15)),                                  // aviso en min; 0 = sin aviso
     medicine: ['Paracetamol', 'Ibuprofeno', 'Vitamina D', 'Suero oral', 'Otra']
   };
 
@@ -83,7 +90,7 @@
   }
 
   function emptyState() {
-    return { version: SCHEMA_VERSION, events: [], active: {} };
+    return { version: SCHEMA_VERSION, events: [], active: {}, activeAlarm: {} };
   }
 
   // Migra/valida datos leídos. Nunca lanza: si algo está corrupto, devuelve un estado válido.
@@ -106,6 +113,7 @@
         if (isNum(e.amount) && e.amount >= 0) { ev.amount = e.amount; }
         if (typeof e.unit === 'string' && e.unit) { ev.unit = e.unit; }
         if (typeof e.med === 'string' && e.med) { ev.med = e.med; }
+        if (isNum(e.alarmMin) && e.alarmMin >= 0) { ev.alarmMin = e.alarmMin; }
         state.events.push(ev);
       }
     }
@@ -113,6 +121,14 @@
       for (var t in raw.active) {
         if (raw.active.hasOwnProperty(t) && EVENT_TYPES[t] && typeof raw.active[t] === 'number') {
           state.active[t] = raw.active[t];
+        }
+      }
+    }
+    if (raw.activeAlarm && typeof raw.activeAlarm === 'object') {
+      for (var a in raw.activeAlarm) {
+        if (raw.activeAlarm.hasOwnProperty(a) && typeof state.active[a] === 'number' &&
+            isNum(raw.activeAlarm[a]) && raw.activeAlarm[a] >= 0) {
+          state.activeAlarm[a] = raw.activeAlarm[a];
         }
       }
     }
@@ -204,12 +220,18 @@
           ev.unit = 'ml';
         }
         if (typeof o.med === 'string' && o.med) { ev.med = o.med; }
+        if (o.alarmMin !== undefined) {
+          if (!isNum(o.alarmMin) || o.alarmMin < 0) { throw new Error('alarmMin no válido: ' + o.alarmMin); }
+          ev.alarmMin = o.alarmMin;
+        }
         return add(ev);
       },
-      start: function (type) {
+      // opts.alarmMin (opcional): aviso elegido al empezar; pasa a la toma al parar.
+      start: function (type, opts) {
         assertType(type);
         if (!isRunning(type)) {
           state.active[type] = now();
+          if (opts && isNum(opts.alarmMin) && opts.alarmMin >= 0) { state.activeAlarm[type] = opts.alarmMin; }
           save();
         }
         return { id: null, type: type, start: state.active[type], end: null, note: '' };
@@ -218,14 +240,18 @@
         assertType(type);
         if (!isRunning(type)) { return null; }
         var begin = state.active[type];
+        var ev = { id: newId(begin), type: type, start: begin, end: now(), note: '', source: 'timer' };
+        if (isNum(state.activeAlarm[type])) { ev.alarmMin = state.activeAlarm[type]; }
         delete state.active[type];
-        return add({ id: newId(begin), type: type, start: begin, end: now(), note: '', source: 'timer' });
+        delete state.activeAlarm[type];
+        return add(ev);
       },
       // Descarta un cronómetro en curso sin guardar nada.
       cancel: function (type) {
         assertType(type);
         if (!isRunning(type)) { return false; }
         delete state.active[type];
+        delete state.activeAlarm[type];
         save();
         return true;
       },
@@ -277,18 +303,56 @@
         }
         return null;
       },
-      // Hora (ms) a la que debe sonar el aviso: inicio de la toma más reciente + 3 h,
-      // contando también un cronómetro en curso. null si no hay tomas.
-      feedAlarmAt: function () {
-        var latest = null;
+      /*
+       * Toma de la que depende el aviso: la más reciente (pecho o biberón), contando un cronómetro
+       * en curso. Devuelve { type, start, alarmMin (o null = por defecto), id (o null si está en
+       * curso) } o null si no hay tomas.
+       */
+      alarmSource: function () {
+        var src = null;
         for (var i = 0; i < state.events.length; i++) {
-          if (ALARM_TYPES.indexOf(state.events[i].type) !== -1) { latest = state.events[i].start; break; }
+          var e = state.events[i];
+          if (ALARM_TYPES.indexOf(e.type) !== -1) {
+            src = { type: e.type, start: e.start, id: e.id, alarmMin: isNum(e.alarmMin) ? e.alarmMin : null };
+            break;
+          }
         }
         for (var j = 0; j < ALARM_TYPES.length; j++) {
           var t = ALARM_TYPES[j];
-          if (isRunning(t) && (latest === null || state.active[t] > latest)) { latest = state.active[t]; }
+          if (isRunning(t) && (src === null || state.active[t] > src.start)) {
+            src = { type: t, start: state.active[t], id: null, alarmMin: isNum(state.activeAlarm[t]) ? state.activeAlarm[t] : null };
+          }
         }
-        return latest === null ? null : latest + ALARM_AFTER_MIN * MIN_MS;
+        return src;
+      },
+      // Cambia el aviso de la toma que devuelve alarmSource() (0 = sin aviso).
+      setAlarmMin: function (src, min) {
+        if (!src || !isNum(min) || min < 0) { return false; }
+        if (src.id === null) {
+          if (!isRunning(src.type)) { return false; }
+          state.activeAlarm[src.type] = min;
+          save();
+          return true;
+        }
+        for (var i = 0; i < state.events.length; i++) {
+          if (state.events[i].id === src.id) {
+            state.events[i].alarmMin = min;
+            save();
+            return true;
+          }
+        }
+        return false;
+      },
+      /*
+       * Hora (ms) a la que debe sonar el aviso: inicio de la toma más reciente + su aviso.
+       * `settings` (opcional) da el aviso por defecto si la toma no tiene uno propio.
+       * null si no hay tomas o si la toma tiene el aviso desactivado (0).
+       */
+      feedAlarmAt: function (settings) {
+        var src = this.alarmSource();
+        if (!src) { return null; }
+        var min = src.alarmMin !== null ? src.alarmMin : defaultAlarmMin(settings, src.type);
+        return min > 0 ? src.start + min * MIN_MS : null;
       },
       // Última toma de pecho (izquierdo o derecho); el biberón no cuenta para el lado.
       lastFeed: lastFeed,
@@ -364,6 +428,43 @@
     return h ? h + ':' + mm + ':' + ss : mm + ':' + ss;
   }
 
+  // ---------- Ajustes (aviso por defecto) ----------
+  function alarmKind(type) { return type === 'bottle' ? 'bottle' : 'breast'; }
+
+  function normalizeSettings(raw) {
+    var out = { alarmMin: { breast: ALARM_AFTER_MIN, bottle: ALARM_AFTER_MIN } };
+    var a = raw && typeof raw === 'object' && raw.alarmMin && typeof raw.alarmMin === 'object' ? raw.alarmMin : {};
+    if (isNum(a.breast) && a.breast >= 0) { out.alarmMin.breast = a.breast; }
+    if (isNum(a.bottle) && a.bottle >= 0) { out.alarmMin.bottle = a.bottle; }
+    return out;
+  }
+
+  function defaultAlarmMin(settings, type) {
+    return normalizeSettings(settings).alarmMin[alarmKind(type)];
+  }
+
+  function loadSettings(backend) {
+    try {
+      var txt = backend.getItem(SETTINGS_KEY);
+      return normalizeSettings(txt ? JSON.parse(txt) : null);
+    } catch (err) {
+      return normalizeSettings(null);
+    }
+  }
+
+  function saveSettings(backend, settings) {
+    try { backend.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings))); } catch (ignore) { /* sin espacio */ }
+  }
+
+  // "3 h", "2 h 30", "45 min" o "Sin aviso"
+  function formatAlarm(min) {
+    if (min === 0) { return 'Sin aviso'; }
+    if (min < 60) { return min + ' min'; }
+    var h = Math.floor(min / 60);
+    var m = min % 60;
+    return h + ' h' + (m ? ' ' + (m < 10 ? '0' : '') + m : '');
+  }
+
   /*
    * Decide qué hacer con la alarma del sistema. Sin DOM ni tizen: testeable.
    *   rec:    alarma guardada { at: ms, id: "id de tizen"|null, acked: bool } o null
@@ -416,6 +517,13 @@
     ALARM_TYPES: ALARM_TYPES,
     ALARM_AFTER_MIN: ALARM_AFTER_MIN,
     ALARM_KEY: 'bebelog.alarm',
+    SETTINGS_KEY: SETTINGS_KEY,
+    alarmKind: alarmKind,
+    normalizeSettings: normalizeSettings,
+    defaultAlarmMin: defaultAlarmMin,
+    loadSettings: loadSettings,
+    saveSettings: saveSettings,
+    formatAlarm: formatAlarm,
     planAlarm: planAlarm,
     alarmDue: alarmDue,
     DIAL: DIAL,

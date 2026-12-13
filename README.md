@@ -8,8 +8,10 @@ App para el reloj **Samsung Gear S3 Frontier** (Tizen) que permite registrar con
 El inicio es un anillo de 8 acciones: el bisel marca una y el centro la abre. El centro muestra
 el **último pecho**, cuánto duró, **hace cuánto** y **qué pecho toca**. La acción «Registro» lista
 lo apuntado por días (con borrado confirmado). Todo se puede **deshacer** durante 4 s.
-**Aviso «¡Toca toma!»**: 3 h después del inicio de la última toma (pecho o biberón) el reloj
-vibra y muestra qué pecho toca, aunque la app esté cerrada (alarma de Tizen).
+**Aviso «¡Toca toma!»**: al registrar una toma (pecho o biberón) o empezar el cronómetro, la app
+pregunta «¿Aviso en?» (3 h por defecto, recuerda lo último elegido). A esa hora el reloj vibra y
+muestra qué pecho toca, aunque la app esté cerrada (alarma de Tizen). El aviso de la última toma
+se cambia o se quita desde la primera fila del Registro.
 Estilo visual «Nube»: [docs/diseno.md](docs/diseno.md). Plan: [docs/plan.md](docs/plan.md).
 
 ## Stack

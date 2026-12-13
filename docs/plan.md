@@ -77,6 +77,10 @@ Pedido por Nacho: alarma 3 h después del inicio de cada toma.
 - [x] `tizen.alarm` abre la app a esa hora aunque esté cerrada; se reprograma al guardar, deshacer,
       borrar o cancelar. Privilegios `alarm` y `power` en `config.xml`.
 - [x] Pantalla «¡Toca toma!» con el pecho que toca y vibración repetida ~30 s; «Vale» o atrás la apaga.
+- [x] Aviso configurable (pedido por Nacho): al registrar una toma o empezar el cronómetro se pregunta
+      «¿Aviso en?» (3 h por defecto en pecho y biberón; de 30 min a 6 h, o «Sin aviso»). Lo último
+      elegido al registrar pasa a ser el valor por defecto de ese tipo. Se cambia después desde la
+      primera fila del Registro («Aviso»). Esquema v3: `alarmMin` por toma; ajustes en `bebelog.settings`.
 - [ ] Probar en el reloj (fase 3): que la alarma despierte la pantalla con la app cerrada.
 
 ### Fase 3 · Primera instalación en el reloj (1 día, necesita PC x86-64)
@@ -104,7 +108,6 @@ Hito: una semana registrando tomas reales sin perder datos.
 - [ ] Resumen del día: tomas, pañales y tiempo total al pecho.
 - [ ] Sueño, si se echa de menos.
 - [ ] Modo nocturno con el estilo Noche, si Nube deslumbra de noche.
-- [ ] Hacer configurable el tiempo del aviso (hoy fijo en 3 h).
 
 ## Riesgos y dependencias
 

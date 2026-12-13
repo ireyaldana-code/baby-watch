@@ -22,8 +22,8 @@ function fakeClock(start) {
   return fn;
 }
 
-test('el esquema actual es la versión 2', () => {
-  assert.equal(E.SCHEMA_VERSION, 2);
+test('el esquema actual es la versión 3', () => {
+  assert.equal(E.SCHEMA_VERSION, 3);
   assert.equal(E.STORAGE_KEY, 'bebelog.v1'); // la clave no cambia nunca
 });
 
@@ -46,8 +46,8 @@ test('migra datos v1 literales sin perder nada', () => {
   assert.equal(list[2].end, 12 * MIN);
   assert.equal(list[1].note, 'siesta'); // el sueño antiguo se conserva
   assert.equal(store.activeSince('feed_right'), 120 * MIN);
-  store.tap('pee'); // al guardar se escribe ya como v2
-  assert.equal(JSON.parse(backend.raw[E.STORAGE_KEY]).version, 2);
+  store.tap('pee'); // al guardar se escribe ya con la versión actual
+  assert.equal(JSON.parse(backend.raw[E.STORAGE_KEY]).version, 3);
 });
 
 test('normalize es idempotente y nunca lanza', () => {

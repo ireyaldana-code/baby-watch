@@ -7,7 +7,7 @@ Guía para agentes (Claude Code) que trabajan en este repositorio. **Responde y 
 **BebeLog**: app para el reloj **Samsung Gear S3 Frontier** que permite a los padres registrar con
 uno o dos toques las tomas de pecho (lado y duración con el bisel, o cronómetro), biberones (ml),
 cacas, pis, baños y medicinas del bebé, y ver de un vistazo cuánto hace de la última toma y qué
-pecho toca, con aviso «¡Toca toma!» 3 h después del inicio de la última toma. Estilo visual «Nube» (`docs/diseno.md`); plan por fases en `docs/plan.md`.
+pecho toca, con aviso «¡Toca toma!» configurable (3 h por defecto) tras el inicio de la última toma. Estilo visual «Nube» (`docs/diseno.md`); plan por fases en `docs/plan.md`.
 
 ## Stack (no negociable sin hablarlo antes)
 
@@ -15,7 +15,7 @@ pecho toca, con aviso «¡Toca toma!» 3 h después del inicio de la última tom
 - HTML + CSS + **JavaScript ES5 puro**, sin frameworks ni bundler. Nada de `let/const`, arrow
   functions, template literals, clases, `Promise`/`async`, spread, `fetch`. El lint lo bloquea.
 - Persistencia en `localStorage` (clave `bebelog.v1`), modelo en `app/js/events.js`. La alarma
-  programada se guarda aparte en `bebelog.alarm` (no forma parte del esquema).
+  programada (`bebelog.alarm`) y los ajustes (`bebelog.settings`) van aparte, fuera del esquema.
 - Node ≥ 20 solo para herramientas: ESLint y tests con `node --test`. No añadir dependencias de
   runtime a la app.
 - Detalles, motivos y setup de Tizen Studio: `docs/tizen-setup.md`.

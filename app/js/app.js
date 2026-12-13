@@ -33,15 +33,19 @@
 
   // Pasos de cada flujo. Caca y pis no tienen pasos: un toque y listo.
   var FLOWS = {
-    feed_left: ['duration', 'ago'],
-    feed_right: ['duration', 'ago'],
-    bottle: ['amount', 'ago'],
+    feed_left: ['duration', 'ago', 'alarm'],
+    feed_right: ['duration', 'ago', 'alarm'],
+    bottle: ['amount', 'ago', 'alarm'],
     bath: ['ago'],
     medicine: ['medicine', 'ago'],
     poop: [],
     pee: []
   };
-  var QUESTIONS = { duration: '¿Cuánto rato?', amount: '¿Cuánta leche?', medicine: '¿Qué medicina?', ago: '¿Cuándo fue?' };
+  var QUESTIONS = {
+    duration: '¿Cuánto rato?', amount: '¿Cuánta leche?', medicine: '¿Qué medicina?', ago: '¿Cuándo fue?',
+    alarm: '¿Aviso en?'
+  };
+  var ALARM_ROW_ID = '__alarm'; // fila especial del registro para cambiar el aviso
   var BADGES = { feed_left: 'I', feed_right: 'D' };
   var SIDE_NAMES = { feed_left: 'Izquierdo', feed_right: 'Derecho' };
   var SIDE_SHORT = { feed_left: 'Izq.', feed_right: 'Der.' };
@@ -56,18 +60,21 @@
     bath: 'M11.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0 M18.4 7.3h2.8l-2.3 1.9 M15.6 7v.3 M12.5 11.2C10 11.5 8.8 10.3 8.3 8.8 6 9.6 3.5 11.5 3.5 14.5c0 3.4 3 5.5 7 5.5h3.5c3.3 0 6-2.6 6-6 0-1.2-.3-2.2-.9-3',
     med: 'M10.5 3.5l-7 7a4.95 4.95 0 0 0 7 7l7-7a4.95 4.95 0 0 0-7-7z M7 7l7 7 M17 17.5h4.5 M19.25 15.25v4.5',
     sleep: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+    bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0',
     log: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01'
   };
   var ICON_OF = {
     feed_left: 'breast', feed_right: 'breast', bottle: 'bottle', pee: 'pee', poop: 'poop',
-    bath: 'bath', medicine: 'med', sleep: 'sleep', log: 'log'
+    bath: 'bath', medicine: 'med', sleep: 'sleep', log: 'log', alarm: 'bell'
   };
 
   var store = E.createStore(window.localStorage);
+  var settings = E.loadSettings(window.localStorage);
   var ui = {
     screen: 'home',
     sel: 0,        // índice del anillo marcado con el bisel
-    flow: null,    // { type, step, idx: { duration, ago, amount, medicine } }
+    // flow: { type, mode: 'log'|'chrono'|'edit', steps, step, idx: { duration, ago, amount, medicine, alarm }, src }
+    flow: null,
     chronoType: null,
     logSel: 0,
     logIds: [],
@@ -82,7 +89,7 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function colorOf(type) { return type === 'log' ? LOG_COLOR : TYPES[type].color; }
+  function colorOf(type) { return TYPES[type] ? TYPES[type].color : LOG_COLOR; }
   function labelOf(type) { return type === 'log' ? 'Registro' : TYPES[type].label; }
 
   function iconSvg(type, size) {
@@ -186,11 +193,31 @@
       durIdx = E.dialIndexOf(DIAL.duration, Math.round((last.end - last.start) / MIN_MS));
     }
     if (last && typeof last.amount === 'number') { mlIdx = E.dialIndexOf(DIAL.amount, last.amount); }
-    ui.flow = { type: type, step: 0, idx: { duration: durIdx, amount: mlIdx, medicine: 0, ago: 0 } };
+    ui.flow = {
+      type: type, mode: 'log', steps: steps, step: 0, src: null,
+      idx: { duration: durIdx, amount: mlIdx, medicine: 0, ago: 0, alarm: alarmIdx(E.defaultAlarmMin(settings, type)) }
+    };
     show('dial');
   }
 
-  function currentStep() { return FLOWS[ui.flow.type][ui.flow.step]; }
+  function alarmIdx(min) { return E.dialIndexOf(DIAL.alarm, min); }
+
+  // El aviso elegido pasa a ser el valor por defecto para ese tipo (pecho o biberón).
+  function rememberAlarm(type, min) {
+    settings.alarmMin[E.alarmKind(type)] = min;
+    E.saveSettings(window.localStorage, settings);
+  }
+
+  // Abre el dial solo con el paso del aviso para cambiarlo en la última toma.
+  function openAlarmEdit() {
+    var src = store.alarmSource();
+    if (!src) { return; }
+    var min = src.alarmMin !== null ? src.alarmMin : E.defaultAlarmMin(settings, src.type);
+    ui.flow = { type: src.type, mode: 'edit', steps: ['alarm'], step: 0, src: src, idx: { alarm: alarmIdx(min) } };
+    show('dial');
+  }
+
+  function currentStep() { return ui.flow.steps[ui.flow.step]; }
 
   function moveDial(dir) {
     var step = currentStep();
@@ -200,7 +227,7 @@
 
   function nextStep() {
     var f = ui.flow;
-    var steps = FLOWS[f.type];
+    var steps = f.steps;
     var step = currentStep();
     if (f.step < steps.length - 1) {
       // Una toma de 14 min empezó como mínimo hace 14 min.
@@ -209,7 +236,21 @@
       renderDial();
       return;
     }
+    if (f.mode === 'chrono') { beginChrono(f.type, DIAL.alarm[f.idx.alarm]); return; }
+    if (f.mode === 'edit') {
+      var min = DIAL.alarm[f.idx.alarm];
+      store.setAlarmMin(f.src, min);
+      ui.flow = null;
+      syncAlarm();
+      show('home');
+      toast('✓ Aviso · ' + E.formatAlarm(min));
+      return;
+    }
     var opts = { agoMin: DIAL.ago[f.idx.ago] };
+    if (steps.indexOf('alarm') !== -1) {
+      opts.alarmMin = DIAL.alarm[f.idx.alarm];
+      rememberAlarm(f.type, opts.alarmMin);
+    }
     if (steps.indexOf('duration') !== -1) { opts.durationMin = DIAL.duration[f.idx.duration]; }
     if (steps.indexOf('amount') !== -1) { opts.amount = DIAL.amount[f.idx.amount]; }
     if (steps.indexOf('medicine') !== -1) { opts.med = DIAL.medicine[f.idx.medicine]; }
@@ -238,9 +279,17 @@
     return v % 60 === 0 ? 1 : (v % 60) / 60;
   }
 
+  // Inicio de la toma del flujo actual, para decir a qué hora sonará el aviso.
+  function flowStart() {
+    var f = ui.flow;
+    if (f.mode === 'edit') { return f.src.start; }
+    if (f.mode === 'chrono') { return Date.now(); }
+    return Date.now() - DIAL.ago[f.idx.ago] * MIN_MS;
+  }
+
   function renderDial() {
     var f = ui.flow;
-    var steps = FLOWS[f.type];
+    var steps = f.steps;
     var step = currentStep();
     var idx = f.idx[step];
     var v = DIAL[step][idx];
@@ -276,8 +325,22 @@
       big = v;
       small = true;
       sub = (idx + 1) + ' de ' + DIAL.medicine.length + ' · gira el bisel';
+    } else if (step === 'alarm') {
+      frac = v / DIAL.alarm[DIAL.alarm.length - 1];
+      if (v === 0) {
+        big = 'Sin aviso';
+        small = true;
+        sub = 'No sonará';
+      } else {
+        big = v < 60 ? String(v) : hm(v);
+        unit = v < 60 ? 'min' : 'h';
+        sub = 'sonará a las ' + E.formatClock(flowStart() + v * MIN_MS);
+      }
     }
-    $('dial-head').textContent = labelOf(f.type) + ' · ' + (f.step + 1) + '/' + steps.length;
+    var head = labelOf(f.type) + ' · ' + (f.step + 1) + '/' + steps.length;
+    if (f.mode === 'chrono') { head = labelOf(f.type) + ' · cronómetro'; }
+    if (f.mode === 'edit') { head = 'Aviso · ' + labelOf(f.type) + ' ' + E.formatClock(f.src.start); }
+    $('dial-head').textContent = head;
     $('dial-question').textContent = step === 'ago' && E.FEED_SIDES.indexOf(f.type) !== -1 ?
       '¿Cuándo empezó?' : QUESTIONS[step];
     $('dial-pre').textContent = pre;
@@ -292,16 +355,26 @@
       $('dial-big').appendChild(u);
     }
     $('dial-sub').textContent = sub;
-    $('dial-cta').textContent = f.step < steps.length - 1 ? 'Siguiente' : 'Guardar';
+    $('dial-cta').textContent = f.step < steps.length - 1 ? 'Siguiente' : (f.mode === 'chrono' ? 'Empezar' : 'Guardar');
     $('dial-cta').style.backgroundColor = color;
     $('dial-chrono').style.display = step === 'duration' ? 'block' : 'none';
     setArc('dial-arc', 'dial-knob', frac, color);
   }
 
   // ---------- Cronómetro ----------
+  // Desde el paso de duración: antes de empezar, pregunta el aviso.
   function startChrono() {
     var type = ui.flow.type;
-    store.start(type);
+    ui.flow = {
+      type: type, mode: 'chrono', steps: ['alarm'], step: 0, src: null,
+      idx: { alarm: alarmIdx(E.defaultAlarmMin(settings, type)) }
+    };
+    renderDial();
+  }
+
+  function beginChrono(type, alarmMin) {
+    rememberAlarm(type, alarmMin);
+    store.start(type, { alarmMin: alarmMin });
     ui.flow = null;
     syncAlarm();
     vibrate();
@@ -361,12 +434,22 @@
       list.style.webkitTransform = list.style.transform = 'translateY(0)';
       return;
     }
-    if (ui.logSel > items.length - 1) { ui.logSel = items.length - 1; }
+    // Primera fila: el aviso de la última toma, para poder cambiarlo.
+    var src = store.alarmSource();
+    var rows = src ? [{ id: ALARM_ROW_ID, type: 'alarm', start: src.start }].concat(items) : items;
+    if (ui.logSel > rows.length - 1) { ui.logSel = rows.length - 1; }
     var lastDay = '';
     var y = 0;
     var selTop = 0;
-    for (var i = 0; i < items.length; i++) {
-      var ev = items[i];
+    for (var i = 0; i < rows.length; i++) {
+      var ev = rows[i];
+      if (ev.id === ALARM_ROW_ID) {
+        if (i === ui.logSel) { selTop = y; }
+        list.appendChild(alarmRow(src, i));
+        ui.logIds.push(ALARM_ROW_ID);
+        y += LOG_ROW;
+        continue;
+      }
       var day = E.dayLabel(ev.start, now);
       if (day !== lastDay) {
         var h = document.createElement('div');
@@ -397,6 +480,21 @@
     renderConfirm();
   }
 
+  function alarmRow(src, i) {
+    var at = store.feedAlarmAt(settings);
+    var min = src.alarmMin !== null ? src.alarmMin : E.defaultAlarmMin(settings, src.type);
+    var row = document.createElement('button');
+    row.className = 'log-row alarm-row' + (i === ui.logSel ? ' sel' : '');
+    row.setAttribute('data-index', String(i));
+    row.innerHTML = '<span class="log-dot" style="background:' + LOG_COLOR + '">' + iconSvg('alarm', 22) + '</span>' +
+      '<span class="log-label"></span><span class="log-detail"></span><span class="log-time"></span>';
+    row.querySelector('.log-label').textContent = 'Aviso';
+    row.querySelector('.log-detail').textContent = min > 0 ? E.formatAlarm(min) + ' tras la toma' : 'Sin aviso';
+    row.querySelector('.log-time').textContent = at !== null ? E.formatClock(at) : '—';
+    row.addEventListener('click', onLogRowTap);
+    return row;
+  }
+
   function onLogRowTap(evt) {
     var i = parseInt(evt.currentTarget.getAttribute('data-index'), 10);
     if (i !== ui.logSel) {
@@ -404,6 +502,7 @@
       renderLog();
       return;
     }
+    if (ui.logIds[i] === ALARM_ROW_ID) { openAlarmEdit(); return; }
     ui.confirmId = ui.logIds[i];
     renderConfirm();
   }
@@ -484,7 +583,7 @@
   function syncAlarm() {
     var rec = loadAlarm();
     // Si el aviso está sonando y no hay una toma nueva, no lo tocamos.
-    var target = store.feedAlarmAt();
+    var target = store.feedAlarmAt(settings);
     if (E.alarmDue(rec, Date.now()) && (target === null || target <= rec.at)) { return; }
     var plan = E.planAlarm(rec, target, Date.now());
     if (plan.removeId) {
@@ -571,9 +670,23 @@
       ackAlarm();
       return true;
     }
+    if (ui.screen === 'dial' && ui.flow && ui.flow.mode === 'chrono') {
+      // Atrás desde «¿Aviso en?» del cronómetro vuelve a la duración.
+      ui.flow.mode = 'log';
+      ui.flow.steps = FLOWS[ui.flow.type];
+      ui.flow.step = 0;
+      ui.flow.idx = { duration: E.dialIndexOf(DIAL.duration, 10), amount: 0, medicine: 0, ago: 0, alarm: ui.flow.idx.alarm };
+      renderDial();
+      return true;
+    }
     if (ui.screen === 'dial' && ui.flow && ui.flow.step > 0) {
       ui.flow.step--;
       renderDial();
+      return true;
+    }
+    if (ui.screen === 'dial' && ui.flow && ui.flow.mode === 'edit') {
+      ui.flow = null;
+      openLog();
       return true;
     }
     if (ui.screen === 'log' && ui.confirmId !== null) {

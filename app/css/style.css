@@ -195,7 +195,7 @@ button {
 #chrono-stop { left: 90px; width: 180px; top: 232px; font-size: 18px; }
 
 /* ---------- Registro ---------- */
-.log-viewport { position: absolute; left: 0; top: 96px; width: 360px; height: 264px; overflow: hidden; }
+.log-viewport { position: absolute; left: 0; top: 104px; width: 360px; height: 256px; overflow: hidden; }
 .log-list {
   position: absolute;
   left: 0;
