@@ -21,9 +21,11 @@ certificado Samsung.
 
 ## Decisiones abiertas
 
+El estilo ya está decidido: Nube. Quedan tres decisiones abiertas, con la recomendación propuesta.
+
 | Decisión | Recomendación | Por qué | Se necesita en |
 | --- | --- | --- | --- |
-| Estilo visual | **Noche** como estilo único de la v1 | Ilumina solo en ámbar sobre negro: no deslumbra de noche y gasta menos batería en AMOLED. Nube o Sonajero pueden llegar como tema opcional en la fase 5. | Fase 2 |
+| Estilo visual | **Decidido: Nube** (pastel, Nunito, discos rellenos) | Elegido por Nacho el 2026-12-13. Noche puede llegar en la fase 5 como modo nocturno si Nube deslumbra de noche. | Fase 2 |
 | Sueño | Fuera de la v1; revisarlo tras una semana de uso | El anillo admite 8 botones y los 8 actuales son más frecuentes. Los datos antiguos de sueño se conservan. | Fase 5 |
 | Datos del biberón y la medicina | Biberón con ml (pasos de 10 ml); medicina sin dosis en la v1 | La cantidad es lo que suele preguntar el pediatra; la dosis cabe mejor en el móvil. | Fase 1 |
 | Cronómetro en vivo | Mantenerlo como alternativa al dial | Permite registrar en el momento sin calcular la duración después. | Fase 2 |
@@ -36,9 +38,9 @@ Cada fase termina con `npm run check` en verde y un PR revisado; las fases 0 a 3
 
 Hito: estilo elegido y el plan en `docs/`.
 
-- [ ] Elegir estilo (recomendado: Noche) y cerrar las decisiones abiertas.
+- [ ] Cerrar las decisiones abiertas (estilo ya elegido: Nube).
 - [ ] Pasar los tokens del estilo (colores, tipografía, tamaños) a `docs/diseno.md`.
-- [ ] Comprobar si la fuente del estilo (Atkinson Hyperlegible) se puede empaquetar en el `.wgt` por
+- [ ] Comprobar si la fuente del estilo (Nunito) se puede empaquetar en el `.wgt` por
       licencia y peso; si no, usar la fuente del sistema.
 
 ### Fase 1 · Modelo de datos v2 (1–2 días)
@@ -90,7 +92,7 @@ Hito: una semana registrando tomas reales sin perder datos.
 - [ ] Exportar el registro (CSV por `tizen.filesystem` o `sdb pull`) para el pediatra.
 - [ ] Resumen del día: tomas, pañales y tiempo total al pecho.
 - [ ] Sueño, si se echa de menos.
-- [ ] Segundo tema visual (Nube o Sonajero).
+- [ ] Modo nocturno con el estilo Noche, si Nube deslumbra de noche.
 - [ ] Aviso opcional de "toca toma" tras X horas.
 
 ## Riesgos y dependencias
@@ -106,6 +108,6 @@ Hito: una semana registrando tomas reales sin perder datos.
 
 ## Próximos pasos
 
-1. Confirmar el estilo (o aceptar Noche) y las otras tres decisiones.
+1. Confirmar las tres decisiones abiertas.
 2. Empezar la fase 1 (modelo de datos v2 con tests) en un PR; no depende del estilo.
 3. Buscar un PC x86-64 para la fase 3 mientras se hace la fase 2.
