@@ -165,3 +165,13 @@ test('pasos del dial: 1 min hasta 1 h y luego 5 min; se para en los extremos', (
   assert.equal(E.dialIndexOf(E.DIAL.ago, 17), E.DIAL.ago.indexOf(20)); // el siguiente paso disponible
   assert.equal(E.dialIndexOf(E.DIAL.ago, 99999), E.DIAL.ago.length - 1);
 });
+
+test('se guardan como máximo 2000 eventos, los más recientes', () => {
+  const clock = fakeClock(0);
+  const backend = memoryBackend();
+  const store = E.createStore(backend, clock);
+  for (let i = 0; i < 2005; i++) { clock.advance(MIN); store.tap('pee'); }
+  const saved = JSON.parse(backend.raw[E.STORAGE_KEY]);
+  assert.equal(saved.events.length, 2000);
+  assert.equal(saved.events[0].start, 2005 * MIN);
+});
