@@ -275,7 +275,7 @@ button {
   text-align: center;
 }
 .side-title { top: 62px; font-size: 24px; font-weight: 800; line-height: 32px; white-space: nowrap; overflow: hidden; }
-.side-text { top: 102px; font-size: 16px; line-height: 22px; color: #a8a29e; }
+.side-text { top: 102px; font-size: 16px; line-height: 22px; color: #a8a29e; white-space: pre-line; }
 .cta.side-yes { left: 80px; width: 200px; top: 168px; }
 .side-switch {
   position: absolute;

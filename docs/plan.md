@@ -83,6 +83,12 @@ Pedido por Nacho: alarma 3 h después del inicio de cada toma.
       primera fila del Registro («Aviso»). Esquema v3: `alarmMin` por toma; ajustes en `bebelog.settings`.
 - [ ] Probar en el reloj (fase 3): que la alarma despierte la pantalla con la app cerrada.
 
+### Extra · Ajustes pedidos por Nacho (hecho, 2026-12-13)
+
+- [x] Si se elige el mismo pecho que en la última toma, pregunta «¿Otra vez el derecho?» con
+      «Sí» o «Cambiar a izq.».
+- [x] «¿Cuándo empezó?» arranca en «Ahora» (antes proponía «hace X min» según la duración).
+
 ### Fase 3 · Primera instalación en el reloj (1 día, necesita PC x86-64)
 
 Hito: BebeLog instalado y abierto en el Gear S3.

@@ -68,7 +68,7 @@ test('pecho: duración con el bisel, «¿cuándo empezó?», guardar y deshacer'
   assert.match(u.$('dial-big').textContent, /^14min$/);
   u.$('dial-cta').click();
   assert.equal(u.$('dial-question').textContent, '¿Cuándo empezó?');
-  assert.match(u.$('dial-big').textContent, /^14min$/); // empezó al menos hace 14 min
+  assert.equal(u.$('dial-big').textContent, 'Ahora'); // por defecto, ahora
   u.back(); // atrás vuelve al paso anterior
   assert.equal(u.$('dial-question').textContent, '¿Cuánto rato?');
   u.$('dial-cta').click();
@@ -288,7 +288,7 @@ test('repetir el pecho de la última toma pide confirmación y deja cambiar de l
   u.d.querySelector('[data-type=feed_right]').click();
   assert.ok(u.visible('side'));
   assert.equal(u.$('side-title').textContent, '¿Otra vez el derecho?');
-  assert.match(u.$('side-text').textContent, /La última toma fue el derecho, hace 1 h 20 min/);
+  assert.match(u.$('side-text').textContent, /La última toma fue el derecho\nhace 1 h 20 min/);
   u.back(); // atrás cancela
   assert.ok(u.visible('home'));
   u.d.querySelector('[data-type=feed_right]').click();

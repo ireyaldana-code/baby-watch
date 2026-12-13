@@ -236,10 +236,8 @@
   function nextStep() {
     var f = ui.flow;
     var steps = f.steps;
-    var step = currentStep();
     if (f.step < steps.length - 1) {
-      // Una toma de 14 min empezó como mínimo hace 14 min.
-      if (step === 'duration') { f.idx.ago = E.dialIndexOf(DIAL.ago, DIAL.duration[f.idx.duration]); }
+      // «¿Cuándo empezó?» siempre arranca en «Ahora» (idx.ago = 0); se gira para ir hacia atrás.
       f.step++;
       renderDial();
       return;
@@ -575,7 +573,8 @@
     var last = store.lastFeed();
     $('side-title').textContent = '¿Otra vez el ' + name + '?';
     $('side-title').style.color = colorOf(type);
-    $('side-text').textContent = 'La última toma fue el ' + name + (last ? ', ' + E.formatAgo(last.start, Date.now()) : '') + '.';
+    // Dos líneas cortas (white-space: pre-line) para que no se partan raro en el círculo.
+    $('side-text').textContent = 'La última toma fue el ' + name + (last ? '\n' + E.formatAgo(last.start, Date.now()) : '');
     $('side-yes').textContent = 'Sí, ' + name;
     $('side-yes').style.backgroundColor = colorOf(type);
     $('side-switch').textContent = 'Cambiar a ' + SIDE_SHORT[other].toLowerCase();
