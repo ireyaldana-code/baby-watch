@@ -30,7 +30,7 @@ app/                 # Proyecto Tizen (lo que va dentro del .wgt)
 tests/               # node:test: events.test.js (lógica) y ui.smoke.test.js (UI con jsdom)
 scripts/build.sh     # tizen build-web + tizen package -> dist/BebeLog.wgt
 scripts/deploy.sh    # sdb connect + tizen install + tizen run
-docs/                # Documentación de stack y setup
+docs/                # Documentación de stack, setup y plan (docs/plan.md)
 .claude/skills/      # Skills del proyecto (ver abajo)
 ```
 
