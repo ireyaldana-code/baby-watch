@@ -5,16 +5,21 @@
  * IMPORTANTE: solo ES5. El motor web del Gear S3 (Tizen 2.3.2–4.0) es antiguo:
  * nada de let/const, arrow functions, template literals, clases ni async.
  *
- * Formato persistido (localStorage, clave STORAGE_KEY):
- *   { "version": 1, "events": [ Event, ... ], "active": { "<type>": startMs } }
+ * Formato persistido (localStorage, clave STORAGE_KEY, que no cambia aunque suba la versión):
+ *   { "version": 2, "events": [ Event, ... ], "active": { "<type>": startMs } }
  * Event:
- *   { "id": "e<ms>-<n>", "type": "<EVENT_TYPES key>", "start": ms, "end": ms|null, "note": "" }
+ *   { "id": "e<ms>-<n>", "type": "<EVENT_TYPES key>", "start": ms, "end": ms|null, "note": "",
+ *     "source"?: "tap"|"timer"|"dial",          // cómo se registró (v2)
+ *     "amount"?: número, "unit"?: "ml",          // biberón (v2)
+ *     "med"?: "Vitamina D" }                     // medicina (v2)
+ * Historial de versiones:
+ *   v1 -> v2: solo añade campos opcionales; los eventos v1 se conservan tal cual.
  */
 (function (root) {
   'use strict';
 
   var STORAGE_KEY = 'bebelog.v1';
-  var SCHEMA_VERSION = 1;
+  var SCHEMA_VERSION = 2;
   var MAX_EVENTS = 2000; // el reloj tiene poca memoria: guardamos solo los más recientes
 
   // Catálogo de tipos. `timed: true` => se inicia y se para (duración).
@@ -30,6 +35,42 @@
     medicine:   { label: 'Medicina',  short: 'Me', color: '#f28482', timed: false }
   };
 
+  var FEED_SIDES = ['feed_left', 'feed_right'];
+  var MIN_MS = 60000;
+  var SOURCES = { tap: true, timer: true, dial: true };
+
+  function range(from, to, step) {
+    var out = [];
+    for (var v = from; v <= to; v += step) { out.push(v); }
+    return out;
+  }
+
+  // Valores que recorre el bisel en cada paso del dial (ver prototipo y docs/plan.md).
+  var DIAL = {
+    duration: range(1, 60, 1).concat(range(65, 180, 5)),                     // minutos
+    ago: range(0, 15, 1).concat(range(20, 60, 5), range(75, 720, 15)),      // "hace X min"
+    amount: range(10, 300, 10),                                             // ml de biberón
+    medicine: ['Paracetamol', 'Ibuprofeno', 'Vitamina D', 'Suero oral', 'Otra']
+  };
+
+  // Mueve el índice del dial un paso (dir = +1 / -1) sin salirse de la lista.
+  function dialMove(list, index, dir) {
+    var i = index + (dir > 0 ? 1 : -1);
+    if (i < 0) { return 0; }
+    if (i > list.length - 1) { return list.length - 1; }
+    return i;
+  }
+
+  // Índice del primer valor >= value (o el último si ninguno llega).
+  function dialIndexOf(list, value) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] >= value) { return i; }
+    }
+    return list.length - 1;
+  }
+
+  function isNum(v) { return typeof v === 'number' && !isNaN(v) && isFinite(v); }
+
   var idCounter = 0;
   function newId(now) {
     idCounter = (idCounter + 1) % 1000;
@@ -44,17 +85,23 @@
   function normalize(raw) {
     if (!raw || typeof raw !== 'object') { return emptyState(); }
     var state = emptyState();
-    var list = raw.events && raw.events.length ? raw.events : [];
+    var list = raw.events && typeof raw.events === 'object' && raw.events.length ? raw.events : [];
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e && EVENT_TYPES[e.type] && typeof e.start === 'number') {
-        state.events.push({
+        var ev = {
           id: e.id || newId(e.start),
           type: e.type,
           start: e.start,
           end: typeof e.end === 'number' ? e.end : null,
-          note: e.note || ''
-        });
+          note: typeof e.note === 'string' ? e.note : ''
+        };
+        // Campos opcionales v2: solo se copian si son válidos.
+        if (typeof e.source === 'string' && SOURCES[e.source]) { ev.source = e.source; }
+        if (isNum(e.amount) && e.amount >= 0) { ev.amount = e.amount; }
+        if (typeof e.unit === 'string' && e.unit) { ev.unit = e.unit; }
+        if (typeof e.med === 'string' && e.med) { ev.med = e.med; }
+        state.events.push(ev);
       }
     }
     if (raw.active && typeof raw.active === 'object') {
@@ -79,6 +126,7 @@
   function createStore(backend, clock) {
     var now = clock || function () { return Date.now(); };
     var state = load();
+    var lastAddedId = null; // para que "deshacer" quite lo último registrado, no lo más reciente por hora
 
     function load() {
       try {
@@ -91,6 +139,7 @@
 
     function save() {
       if (state.events.length > MAX_EVENTS) { state.events.length = MAX_EVENTS; }
+      state.version = SCHEMA_VERSION;
       backend.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -103,6 +152,21 @@
       if (!EVENT_TYPES[type]) { throw new Error('Tipo de evento desconocido: ' + type); }
     }
 
+    function add(ev) {
+      state.events.unshift(ev);
+      sortEvents(state.events);
+      lastAddedId = ev.id;
+      save();
+      return ev;
+    }
+
+    function lastFeed() {
+      for (var i = 0; i < state.events.length; i++) {
+        if (FEED_SIDES.indexOf(state.events[i].type) !== -1) { return state.events[i]; }
+      }
+      return null;
+    }
+
     return {
       // Registra un evento puntual (o lo inicia/para si es de duración). Devuelve el evento afectado.
       tap: function (type) {
@@ -111,10 +175,31 @@
           return isRunning(type) ? this.stop(type) : this.start(type);
         }
         var t = now();
-        var ev = { id: newId(t), type: type, start: t, end: null, note: '' };
-        state.events.unshift(ev);
-        save();
-        return ev;
+        return add({ id: newId(t), type: type, start: t, end: null, note: '', source: 'tap' });
+      },
+      /**
+       * Registra algo que ya pasó, con los valores elegidos en el dial.
+       * opts: { agoMin: minutos desde el inicio (0 = ahora), durationMin?: solo tipos con duración,
+       *         amount?: ml de biberón, med?: nombre de la medicina, note?: texto }
+       */
+      logPast: function (type, opts) {
+        assertType(type);
+        var o = opts || {};
+        var ago = o.agoMin === undefined ? 0 : o.agoMin;
+        if (!isNum(ago) || ago < 0) { throw new Error('agoMin no válido: ' + ago); }
+        var start = now() - ago * MIN_MS;
+        var ev = { id: newId(start), type: type, start: start, end: null, note: o.note || '', source: 'dial' };
+        if (o.durationMin !== undefined) {
+          if (!isNum(o.durationMin) || o.durationMin < 0) { throw new Error('durationMin no válido: ' + o.durationMin); }
+          if (EVENT_TYPES[type].timed) { ev.end = start + o.durationMin * MIN_MS; }
+        }
+        if (o.amount !== undefined) {
+          if (!isNum(o.amount) || o.amount < 0) { throw new Error('amount no válido: ' + o.amount); }
+          ev.amount = o.amount;
+          ev.unit = 'ml';
+        }
+        if (typeof o.med === 'string' && o.med) { ev.med = o.med; }
+        return add(ev);
       },
       start: function (type) {
         assertType(type);
@@ -128,15 +213,17 @@
         assertType(type);
         if (!isRunning(type)) { return null; }
         var begin = state.active[type];
-        var ev = { id: newId(begin), type: type, start: begin, end: now(), note: '' };
         delete state.active[type];
-        state.events.unshift(ev);
-        sortEvents(state.events);
-        save();
-        return ev;
+        return add({ id: newId(begin), type: type, start: begin, end: now(), note: '', source: 'timer' });
       },
-      // Deshace el último evento registrado (no toca los temporizadores activos).
+      // Deshace el último evento registrado en esta sesión (o el más reciente si no hay ninguno).
+      // No toca los temporizadores activos.
       undo: function () {
+        if (lastAddedId !== null) {
+          var id = lastAddedId;
+          lastAddedId = null;
+          return this.remove(id);
+        }
         var ev = state.events.shift() || null;
         if (ev) { save(); }
         return ev;
@@ -144,6 +231,7 @@
       remove: function (id) {
         for (var i = 0; i < state.events.length; i++) {
           if (state.events[i].id === id) {
+            if (id === lastAddedId) { lastAddedId = null; }
             var ev = state.events.splice(i, 1)[0];
             save();
             return ev;
@@ -169,6 +257,37 @@
         }
         return null;
       },
+      // Última toma de pecho (izquierdo o derecho); el biberón no cuenta para el lado.
+      lastFeed: lastFeed,
+      // Pecho que toca: el contrario al de la última toma, o null si no hay ninguna.
+      suggestedSide: function () {
+        var last = lastFeed();
+        if (!last) { return null; }
+        return last.type === 'feed_left' ? 'feed_right' : 'feed_left';
+      },
+      // Resumen del día local en curso (desde la medianoche).
+      daySummary: function () {
+        var d = new Date(now());
+        d.setHours(0, 0, 0, 0);
+        var since = d.getTime();
+        var s = { feeds: 0, breastMin: 0, bottleMl: 0, poop: 0, pee: 0 };
+        for (var i = 0; i < state.events.length; i++) {
+          var e = state.events[i];
+          if (e.start < since) { break; }
+          if (FEED_SIDES.indexOf(e.type) !== -1) {
+            s.feeds++;
+            if (typeof e.end === 'number') { s.breastMin += Math.round((e.end - e.start) / MIN_MS); }
+          } else if (e.type === 'bottle') {
+            s.feeds++;
+            if (isNum(e.amount)) { s.bottleMl += e.amount; }
+          } else if (e.type === 'poop') {
+            s.poop++;
+          } else if (e.type === 'pee') {
+            s.pee++;
+          }
+        }
+        return s;
+      },
       countSince: function (type, sinceMs) {
         var n = 0;
         for (var i = 0; i < state.events.length; i++) {
@@ -179,7 +298,7 @@
         return n;
       },
       exportJSON: function () { return JSON.stringify(state); },
-      clear: function () { state = emptyState(); save(); }
+      clear: function () { state = emptyState(); lastAddedId = null; save(); }
     };
   }
 
@@ -216,6 +335,10 @@
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
     EVENT_TYPES: EVENT_TYPES,
+    FEED_SIDES: FEED_SIDES,
+    DIAL: DIAL,
+    dialMove: dialMove,
+    dialIndexOf: dialIndexOf,
     createStore: createStore,
     normalize: normalize,
     formatAgo: formatAgo,

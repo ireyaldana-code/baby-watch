@@ -27,10 +27,10 @@ app/                 # Proyecto Tizen (lo que va dentro del .wgt)
   css/style.css      # Diseño para pantalla redonda 360x360
   js/events.js       # Lógica pura: tipos de evento, store, formatos. Testeable en Node (UMD)
   js/app.js          # UI, bisel, botón atrás, toasts. Depende de window.BabyEvents
-tests/               # node:test: events.test.js (lógica) y ui.smoke.test.js (UI con jsdom)
+tests/               # node:test: events*.test.js (lógica) y ui.smoke.test.js (UI con jsdom)
 scripts/build.sh     # tizen build-web + tizen package -> dist/BebeLog.wgt
 scripts/deploy.sh    # sdb connect + tizen install + tizen run
-docs/                # Documentación de stack y setup
+docs/                # Stack y setup, plan por fases (plan.md) y estilo Nube (diseno.md)
 .claude/skills/      # Skills del proyecto (ver abajo)
 ```
 
