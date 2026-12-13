@@ -356,6 +356,11 @@
       },
       // Última toma de pecho (izquierdo o derecho); el biberón no cuenta para el lado.
       lastFeed: lastFeed,
+      // ¿Se va a repetir el pecho de la última toma? (para pedir confirmación)
+      isSameSideAsLast: function (type) {
+        var last = lastFeed();
+        return FEED_SIDES.indexOf(type) !== -1 && last !== null && last.type === type;
+      },
       // Pecho que toca: el contrario al de la última toma, o null si no hay ninguna.
       suggestedSide: function () {
         var last = lastFeed();

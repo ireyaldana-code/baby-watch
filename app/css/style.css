@@ -267,6 +267,29 @@ button {
 }
 .cta.danger { background: #ff8fab; }
 
+/* ---------- Confirmar mismo pecho ---------- */
+.side-title, .side-text {
+  position: absolute;
+  left: 40px;
+  width: 280px;
+  text-align: center;
+}
+.side-title { top: 62px; font-size: 24px; font-weight: 800; line-height: 32px; white-space: nowrap; overflow: hidden; }
+.side-text { top: 102px; font-size: 16px; line-height: 22px; color: #a8a29e; }
+.cta.side-yes { left: 80px; width: 200px; top: 168px; }
+.side-switch {
+  position: absolute;
+  left: 80px;
+  top: 236px;
+  width: 200px;
+  height: 56px;
+  border: 2px solid #2e2a2c;
+  border-radius: 28px;
+  background: #000;
+  font-size: 18px;
+  font-weight: 800;
+}
+
 /* ---------- Aviso "toca toma" ---------- */
 .arc-alarm { fill: none; stroke: #ffd6e0; stroke-width: 12; }
 .alarm-title, .alarm-side, .alarm-last {

@@ -199,3 +199,15 @@ test('formatDetail y dayLabel', () => {
   assert.equal(E.dayLabel(new Date(2026, 11, 11, 8, 0).getTime(), now), '11/12');
   assert.equal(E.dayLabel(new Date(2026, 0, 1, 8, 0).getTime(), new Date(2026, 0, 2, 9, 0).getTime()), 'AYER');
 });
+
+test('isSameSideAsLast: avisa solo si se repite el pecho de la última toma', () => {
+  const clock = fakeClock(0);
+  const store = E.createStore(memoryBackend(), clock);
+  assert.equal(store.isSameSideAsLast('feed_right'), false); // sin tomas
+  store.logPast('feed_right', { durationMin: 10, agoMin: 0 });
+  clock.advance(MIN);
+  store.logPast('bottle', { amount: 60, agoMin: 0 }); // el biberón no cuenta para el lado
+  assert.equal(store.isSameSideAsLast('feed_right'), true);
+  assert.equal(store.isSameSideAsLast('feed_left'), false);
+  assert.equal(store.isSameSideAsLast('bottle'), false);
+});

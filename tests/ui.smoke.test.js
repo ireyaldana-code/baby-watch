@@ -273,3 +273,38 @@ test('el aviso se cambia desde la primera fila del registro y se recuerda como v
   assert.match(u.$('dial-big').textContent, /^2:00h$/); // recuerda el último aviso del biberón
   u.close();
 });
+
+test('repetir el pecho de la última toma pide confirmación y deja cambiar de lado', () => {
+  const now = Date.now();
+  const saved = JSON.stringify({ version: 3, active: {}, activeAlarm: {}, events: [
+    { id: 'r', type: 'feed_right', start: now - 80 * 60000, end: now - 66 * 60000, note: '' }
+  ] });
+  const u = boot(saved);
+  // El otro pecho no pregunta
+  u.d.querySelector('[data-type=feed_left]').click();
+  assert.ok(u.visible('dial'));
+  u.back();
+  // El mismo pecho sí
+  u.d.querySelector('[data-type=feed_right]').click();
+  assert.ok(u.visible('side'));
+  assert.equal(u.$('side-title').textContent, '¿Otra vez el derecho?');
+  assert.match(u.$('side-text').textContent, /La última toma fue el derecho, hace 1 h 20 min/);
+  u.back(); // atrás cancela
+  assert.ok(u.visible('home'));
+  u.d.querySelector('[data-type=feed_right]').click();
+  u.$('side-yes').click();
+  assert.ok(u.visible('dial'));
+  assert.match(u.$('dial-head').textContent, /Pecho der\./);
+  u.back();
+  u.back();
+  // Desde el centro, con el derecho marcado, también pregunta; «Cambiar» abre el izquierdo
+  assert.match(u.$('center-chip').textContent, /Pecho der/);
+  u.$('center').click();
+  assert.ok(u.visible('side'));
+  u.$('side-switch').click();
+  assert.ok(u.visible('dial'));
+  assert.match(u.$('dial-head').textContent, /Pecho izq\./);
+  u.back();
+  assert.match(u.$('center-chip').textContent, /Pecho izq/); // la selección pasa al lado elegido
+  u.close();
+});

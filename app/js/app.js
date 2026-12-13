@@ -9,6 +9,7 @@
  *   - dial:   pasos con el bisel (duración / ml / medicina y luego "¿cuándo?") y Guardar.
  *   - chrono: cronómetro de una toma en curso (sobrevive a cerrar la app).
  *   - log:    registro por días; el bisel recorre filas; tocar la marcada ofrece borrarla.
+ *   - side:   «¿Otra vez el derecho?» si se elige el mismo pecho que en la última toma.
  *   - alarm:  aviso "¡Toca toma!" 3 h después del inicio de la última toma (pecho o biberón).
  *             Se programa con tizen.alarm, que abre la app a esa hora aunque esté cerrada.
  * Controles físicos:
@@ -78,7 +79,8 @@
     chronoType: null,
     logSel: 0,
     logIds: [],
-    confirmId: null
+    confirmId: null,
+    pendingSide: null // pecho que se quiere repetir, a la espera de confirmación
   };
   var toastTimer = null;
   var buzzTimer = null;
@@ -179,8 +181,14 @@
   }
 
   // ---------- Acciones ----------
-  function openAction(type) {
+  // `confirmed`: ya se aceptó repetir el pecho de la última toma.
+  function openAction(type, confirmed) {
     if (type === 'log') { openLog(); return; }
+    if (!confirmed && store.isSameSideAsLast(type)) {
+      ui.pendingSide = type;
+      show('side');
+      return;
+    }
     var steps = FLOWS[type];
     if (!steps.length) {
       saved(store.tap(type));
@@ -539,7 +547,7 @@
   }
 
   // ---------- Navegación ----------
-  var SCREENS = ['home', 'dial', 'chrono', 'log', 'alarm'];
+  var SCREENS = ['home', 'dial', 'chrono', 'log', 'side', 'alarm'];
 
   function show(name) {
     ui.screen = name;
@@ -555,7 +563,33 @@
     else if (ui.screen === 'dial') { renderDial(); }
     else if (ui.screen === 'chrono') { renderChrono(); }
     else if (ui.screen === 'log') { renderLog(); }
+    else if (ui.screen === 'side') { renderSide(); }
     else if (ui.screen === 'alarm') { renderAlarm(); }
+  }
+
+  // ---------- Confirmar mismo pecho ----------
+  function renderSide() {
+    var type = ui.pendingSide;
+    var other = type === 'feed_left' ? 'feed_right' : 'feed_left';
+    var name = SIDE_NAMES[type].toLowerCase();
+    var last = store.lastFeed();
+    $('side-title').textContent = '¿Otra vez el ' + name + '?';
+    $('side-title').style.color = colorOf(type);
+    $('side-text').textContent = 'La última toma fue el ' + name + (last ? ', ' + E.formatAgo(last.start, Date.now()) : '') + '.';
+    $('side-yes').textContent = 'Sí, ' + name;
+    $('side-yes').style.backgroundColor = colorOf(type);
+    $('side-switch').textContent = 'Cambiar a ' + SIDE_SHORT[other].toLowerCase();
+    $('side-switch').style.color = colorOf(other);
+    $('side-switch').style.borderColor = colorOf(other);
+  }
+
+  function confirmSide(sameSide) {
+    var type = ui.pendingSide;
+    ui.pendingSide = null;
+    if (!type) { show('home'); return; }
+    var chosen = sameSide ? type : (type === 'feed_left' ? 'feed_right' : 'feed_left');
+    ui.sel = RING.indexOf(chosen);
+    openAction(chosen, true);
   }
 
   // ---------- Aviso "toca toma" ----------
@@ -694,6 +728,7 @@
       return true;
     }
     if (ui.screen !== 'home') {
+      ui.pendingSide = null;
       ui.flow = null; // el cronómetro sigue corriendo aunque se vuelva al inicio
       show('home');
       return true;
@@ -774,6 +809,8 @@
     $('log-keep').addEventListener('click', cancelDelete);
     $('toast-undo').addEventListener('click', onUndo);
     $('alarm-ok').addEventListener('click', ackAlarm);
+    $('side-yes').addEventListener('click', function () { confirmSide(true); });
+    $('side-switch').addEventListener('click', function () { confirmSide(false); });
     document.addEventListener('rotarydetent', onRotary);
     window.addEventListener('tizenhwkey', onHwKey);
     document.addEventListener('visibilitychange', onVisibility);
