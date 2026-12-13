@@ -8,41 +8,174 @@ const { JSDOM } = require('jsdom');
 
 const APP = path.join(__dirname, '..', 'app');
 
-function boot() {
+function boot(saved) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8')
     .replace(/<script src="[^"]+"><\/script>/g, '');
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
   const w = dom.window;
+  if (saved) { w.localStorage.setItem('bebelog.v1', saved); }
   w.eval(fs.readFileSync(path.join(APP, 'js/events.js'), 'utf8'));
   w.eval(fs.readFileSync(path.join(APP, 'js/app.js'), 'utf8'));
   w.dispatchEvent(new w.Event('load'));
-  return { w, d: w.document, close: () => w.close() };
+  const d = w.document;
+  return {
+    w,
+    d,
+    $: (id) => d.getElementById(id),
+    visible: (id) => d.getElementById(id).style.display === 'block',
+    rotate: (dir, times) => {
+      for (let i = 0; i < (times || 1); i++) {
+        d.dispatchEvent(new w.CustomEvent('rotarydetent', { detail: { direction: dir } }));
+      }
+    },
+    back: () => { const b = new w.Event('tizenhwkey'); b.keyName = 'back'; w.dispatchEvent(b); },
+    saved: () => JSON.parse(w.localStorage.getItem('bebelog.v1') || '{"events":[]}'),
+    close: () => w.close()
+  };
 }
 
-test('home pinta los 8 botones del anillo', () => {
-  const { d, close } = boot();
-  assert.equal(d.querySelectorAll('.ev-btn').length, 8);
-  close();
+test('inicio pinta las 8 acciones con los pechos arriba y sin datos', () => {
+  const u = boot();
+  const btns = u.d.querySelectorAll('.ev-btn');
+  assert.equal(btns.length, 8);
+  assert.deepEqual([...btns].map((b) => b.getAttribute('data-type')),
+    ['feed_left', 'feed_right', 'bottle', 'pee', 'poop', 'bath', 'medicine', 'log']);
+  assert.ok(parseFloat(btns[0].style.top) < 60 && parseFloat(btns[1].style.top) < 60);
+  assert.ok(parseFloat(btns[0].style.left) < parseFloat(btns[1].style.left));
+  assert.equal(u.$('center-main').textContent, 'Sin datos');
+  u.close();
 });
 
-test('registrar, deshacer y navegar con bisel y botón atrás', () => {
-  const { w, d, close } = boot();
-  d.querySelector('[data-type=feed_left]').click();
-  assert.equal(d.getElementById('center-title').textContent, 'Pecho Izq');
-  d.querySelector('[data-type=feed_left]').click();
-  d.querySelector('[data-type=poop]').click();
-  assert.match(d.getElementById('toast').textContent, /Deshacer/);
-  d.getElementById('toast').click(); // deshace la caca
+test('el bisel mueve la selección y el centro abre la acción marcada', () => {
+  const u = boot();
+  assert.match(u.$('center-chip').textContent, /Pecho izq/);
+  u.rotate('CW', 2);
+  assert.match(u.$('center-chip').textContent, /Biberón/);
+  u.rotate('CCW', 3);
+  assert.match(u.$('center-chip').textContent, /Registro/);
+  u.$('center').click();
+  assert.ok(u.visible('log'));
+  u.close();
+});
 
-  d.dispatchEvent(new w.CustomEvent('rotarydetent', { detail: { direction: 'CW' } }));
-  assert.equal(d.getElementById('history').style.display, 'block');
-  const items = d.querySelectorAll('#history-list li');
-  assert.equal(items.length, 1);
-  assert.match(items[0].textContent, /Pecho Izq/);
+test('pecho: duración con el bisel, «¿cuándo empezó?», guardar y deshacer', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=feed_left]').click();
+  assert.ok(u.visible('dial'));
+  assert.equal(u.$('dial-question').textContent, '¿Cuánto rato?');
+  assert.match(u.$('dial-big').textContent, /^10min$/); // valor por defecto
+  u.rotate('CW', 4);
+  assert.match(u.$('dial-big').textContent, /^14min$/);
+  u.$('dial-cta').click();
+  assert.equal(u.$('dial-question').textContent, '¿Cuándo empezó?');
+  assert.match(u.$('dial-big').textContent, /^14min$/); // empezó al menos hace 14 min
+  u.back(); // atrás vuelve al paso anterior
+  assert.equal(u.$('dial-question').textContent, '¿Cuánto rato?');
+  u.$('dial-cta').click();
+  u.$('dial-cta').click(); // Guardar
+  assert.ok(u.visible('home'));
+  const ev = u.saved().events[0];
+  assert.equal(ev.type, 'feed_left');
+  assert.equal(ev.end - ev.start, 14 * 60000);
+  assert.equal(ev.source, 'dial');
+  assert.equal(u.$('center-main').textContent, 'Izquierdo');
+  assert.match(u.$('center-detail').textContent, /14 min · toca Der\./);
+  assert.match(u.$('toast-text').textContent, /Pecho izq\. · 14 min/);
+  u.$('toast-undo').click();
+  assert.equal(u.saved().events.length, 0);
+  assert.equal(u.$('center-main').textContent, 'Sin datos');
+  u.close();
+});
 
-  const back = new w.Event('tizenhwkey');
-  back.keyName = 'back';
-  w.dispatchEvent(back);
-  assert.equal(d.getElementById('home').style.display, 'block');
-  close();
+test('biberón guarda ml y medicina guarda el nombre', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=bottle]').click();
+  assert.match(u.$('dial-big').textContent, /^90ml$/);
+  u.rotate('CW', 3);
+  u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  u.d.querySelector('[data-type=medicine]').click();
+  u.rotate('CW', 2);
+  assert.equal(u.$('dial-big').textContent, 'Vitamina D');
+  u.$('dial-cta').click();
+  u.$('dial-cta').click();
+  const evs = u.saved().events;
+  const bottle = evs.find((e) => e.type === 'bottle');
+  const med = evs.find((e) => e.type === 'medicine');
+  assert.equal(bottle.amount, 120);
+  assert.equal(bottle.unit, 'ml');
+  assert.equal(med.med, 'Vitamina D');
+  u.close();
+});
+
+test('caca y pis se guardan con un solo toque', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=poop]').click();
+  u.d.querySelector('[data-type=pee]').click();
+  assert.ok(u.visible('home'));
+  assert.deepEqual(u.saved().events.map((e) => e.type).sort(), ['pee', 'poop']);
+  assert.match(u.$('toast-text').textContent, /Pis/);
+  u.close();
+});
+
+test('cronómetro: sigue al volver al inicio y se para desde el centro', () => {
+  const u = boot();
+  u.d.querySelector('[data-type=feed_right]').click();
+  u.$('dial-chrono').click();
+  assert.ok(u.visible('chrono'));
+  u.back();
+  assert.ok(u.visible('home'));
+  assert.equal(u.$('center-title').textContent, 'EN CURSO');
+  u.$('center').click();
+  assert.ok(u.visible('chrono'));
+  u.$('chrono-stop').click();
+  assert.ok(u.visible('home'));
+  const ev = u.saved().events[0];
+  assert.equal(ev.type, 'feed_right');
+  assert.equal(ev.source, 'timer');
+  u.close();
+});
+
+test('un cronómetro en curso sobrevive a reabrir la app y se puede cancelar', () => {
+  const saved = JSON.stringify({ version: 2, events: [], active: { feed_left: Date.now() - 5 * 60000 } });
+  const u = boot(saved);
+  assert.equal(u.$('center-title').textContent, 'EN CURSO');
+  u.$('center').click();
+  assert.match(u.$('chrono-time').textContent, /^0[45]:/);
+  u.$('chrono-cancel').click();
+  assert.ok(u.visible('home'));
+  assert.deepEqual(u.saved().active, {});
+  assert.equal(u.saved().events.length, 0);
+  u.close();
+});
+
+test('registro: agrupa por día, el bisel recorre filas y se borra con confirmación', () => {
+  const now = Date.now();
+  const saved = JSON.stringify({
+    version: 2,
+    active: {},
+    events: [
+      { id: 'a', type: 'pee', start: now - 60000, end: null, note: '' },
+      { id: 'b', type: 'bottle', start: now - 120000, end: null, note: '', amount: 60, unit: 'ml' },
+      { id: 'c', type: 'feed_left', start: now - 2 * 86400000, end: now - 2 * 86400000 + 600000, note: '' }
+    ]
+  });
+  const u = boot(saved);
+  u.d.querySelector('[data-type=log]').click();
+  assert.ok(u.visible('log'));
+  assert.equal(u.d.querySelectorAll('.log-row').length, 3);
+  assert.ok(u.d.querySelectorAll('.log-day').length >= 2);
+  assert.match(u.$('log-summary').textContent, /Hoy: 1 tomas · 0 cacas · 1 pis/);
+  u.rotate('CW');
+  const sel = u.d.querySelector('.log-row.sel');
+  assert.match(sel.textContent, /Biberón.*60 ml/);
+  sel.click(); // tocar la fila marcada pide confirmación
+  assert.ok(u.visible('log-confirm'));
+  u.rotate('CW'); // el bisel no mueve la lista mientras se confirma
+  u.$('log-delete').click();
+  assert.deepEqual(u.saved().events.map((e) => e.id), ['a', 'c']);
+  assert.equal(u.d.querySelectorAll('.log-row').length, 2);
+  u.back();
+  assert.ok(u.visible('home'));
+  u.close();
 });

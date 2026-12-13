@@ -1,12 +1,14 @@
 # BebeLog · app de registro del bebé para Gear S3 Frontier
 
-App para el reloj **Samsung Gear S3 Frontier** (Tizen) que permite registrar con un toque:
+App para el reloj **Samsung Gear S3 Frontier** (Tizen) que permite registrar con uno o dos toques:
 
-- 🤱 Tomas de **pecho izquierdo / derecho** (con cronómetro: toque para empezar, toque para parar)
-- 🍼 Biberón · 💩 Caca · 💧 Pis · 🛁 Baño · 😴 Sueño (cronómetro) · 💊 Medicina
+- 🤱 Tomas de **pecho izquierdo / derecho**: duración y «¿cuándo empezó?» con el bisel, o cronómetro
+- 🍼 Biberón (ml) · 💩 Caca · 💧 Pis · 🛁 Baño · 💊 Medicina (por nombre)
 
-En el centro de la esfera se ve **cuánto hace de la última toma** (o el cronómetro en curso).
-Girando el bisel se pasa al **historial**. Cada registro se puede **deshacer** durante 4 s.
+El inicio es un anillo de 8 acciones: el bisel marca una y el centro la abre. El centro muestra
+el **último pecho**, cuánto duró, **hace cuánto** y **qué pecho toca**. La acción «Registro» lista
+lo apuntado por días (con borrado confirmado). Todo se puede **deshacer** durante 4 s.
+Estilo visual «Nube»: [docs/diseno.md](docs/diseno.md). Plan: [docs/plan.md](docs/plan.md).
 
 ## Stack
 

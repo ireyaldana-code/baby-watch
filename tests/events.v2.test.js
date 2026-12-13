@@ -175,3 +175,27 @@ test('se guardan como máximo 2000 eventos, los más recientes', () => {
   assert.equal(saved.events.length, 2000);
   assert.equal(saved.events[0].start, 2005 * MIN);
 });
+
+test('cancel descarta un cronómetro sin guardar y runningType lo detecta', () => {
+  const clock = fakeClock(0);
+  const store = E.createStore(memoryBackend(), clock);
+  assert.equal(store.runningType(E.FEED_SIDES), null);
+  store.start('feed_right');
+  assert.equal(store.runningType(E.FEED_SIDES), 'feed_right');
+  assert.equal(store.cancel('feed_right'), true);
+  assert.equal(store.isActive('feed_right'), false);
+  assert.equal(store.list().length, 0);
+  assert.equal(store.cancel('feed_right'), false);
+});
+
+test('formatDetail y dayLabel', () => {
+  assert.equal(E.formatDetail({ start: 0, end: 14 * MIN }), '14 min');
+  assert.equal(E.formatDetail({ start: 0, end: null, amount: 90, unit: 'ml' }), '90 ml');
+  assert.equal(E.formatDetail({ start: 0, end: null, med: 'Vitamina D' }), 'Vitamina D');
+  assert.equal(E.formatDetail({ start: 0, end: null }), '');
+  const now = new Date(2026, 11, 13, 10, 0).getTime();
+  assert.equal(E.dayLabel(new Date(2026, 11, 13, 0, 0).getTime(), now), 'HOY');
+  assert.equal(E.dayLabel(new Date(2026, 11, 12, 23, 59).getTime(), now), 'AYER');
+  assert.equal(E.dayLabel(new Date(2026, 11, 11, 8, 0).getTime(), now), '11/12');
+  assert.equal(E.dayLabel(new Date(2026, 0, 1, 8, 0).getTime(), new Date(2026, 0, 2, 9, 0).getTime()), 'AYER');
+});

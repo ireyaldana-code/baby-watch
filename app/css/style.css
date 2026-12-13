@@ -1,4 +1,20 @@
-/* Pantalla circular 360x360 (Gear S3). Fondo negro: ahorra batería en AMOLED. */
+/*
+ * Estilo «Nube» (docs/diseno.md) para la pantalla circular 360x360 del Gear S3.
+ * Fondo negro puro (AMOLED). Sin flexbox: el motor web de Tizen 2.3 es antiguo,
+ * así que todo va con posiciones absolutas y text-align.
+ * Los colores por tipo NO están aquí: salen de EVENT_TYPES en events.js.
+ */
+@font-face {
+  font-family: "Nunito";
+  font-weight: 700;
+  src: url("../fonts/nunito-latin-700-normal.woff") format("woff");
+}
+@font-face {
+  font-family: "Nunito";
+  font-weight: 800;
+  src: url("../fonts/nunito-latin-800-normal.woff") format("woff");
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -6,10 +22,20 @@ html, body {
   height: 360px;
   overflow: hidden;
   background: #000;
-  color: #fff;
-  font-family: "SamsungOneUI", "TizenSans", sans-serif;
+  color: #f7f4f0;
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: inherit;
+  font-weight: inherit;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  cursor: pointer;
 }
 
 .screen {
@@ -20,9 +46,10 @@ html, body {
   height: 360px;
   border-radius: 50%;
   overflow: hidden;
+  background: #000;
 }
 
-/* ---------- Home ---------- */
+/* ---------- Inicio ---------- */
 #ring { position: absolute; top: 0; left: 0; width: 360px; height: 360px; }
 
 .ev-btn {
@@ -31,96 +58,249 @@ html, body {
   height: 64px;
   border: 0;
   border-radius: 50%;
-  color: #000;
-  font-size: 20px;
-  font-weight: bold;
-  padding: 0;
-  outline: none;
+  color: #2a1f24;
+  -webkit-transition: -webkit-transform .15s;
+  transition: transform .15s;
 }
-
-.ev-btn:active { opacity: 0.6; }
-
-.ev-btn.active {
-  box-shadow: 0 0 0 4px #fff;
+.ev-btn svg { position: absolute; left: 17px; top: 17px; }
+.ev-btn.sel {
+  -webkit-transform: scale(1.12);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px #000, 0 0 0 6px #fff;
+}
+.ev-btn.running {
   -webkit-animation: pulse 1.5s infinite;
   animation: pulse 1.5s infinite;
 }
-
-@-webkit-keyframes pulse { 50% { opacity: 0.55; } }
-@keyframes pulse { 50% { opacity: 0.55; } }
+.badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #000;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
+}
 
 #center {
   position: absolute;
-  top: 100px;
-  left: 80px;
-  width: 200px;
-  height: 160px;
-  text-align: center;
-}
-
-#center-title { font-size: 16px; color: #aaa; margin-top: 18px; }
-#center-main { font-size: 26px; font-weight: bold; margin-top: 6px; }
-#center-sub { font-size: 14px; color: #ccc; margin-top: 4px; min-height: 20px; }
-
-#to-history {
-  margin-top: 8px;
-  width: 48px;
-  height: 36px;
-  border: 0;
-  border-radius: 18px;
-  background: #333;
-  color: #fff;
-  font-size: 22px;
-  outline: none;
-}
-
-/* ---------- Historial ---------- */
-#history { overflow-y: auto; }
-
-#history h1 {
-  font-size: 20px;
-  text-align: center;
-  margin: 28px 0 8px;
-}
-
-#history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 50px 80px; /* márgenes amplios: las esquinas no se ven en una pantalla redonda */
-}
-
-#history-list li {
-  font-size: 18px;
-  padding: 10px 0;
-  border-bottom: 1px solid #222;
-}
-
-#history-list li.empty { text-align: center; color: #888; border: 0; }
-
-#history-list .dot {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
+  left: 88px;
+  top: 88px;
+  width: 184px;
+  height: 184px;
+  border: 2px solid #2e2a2c;
   border-radius: 50%;
-  margin-right: 6px;
+  background: #000;
+  color: #f7f4f0;
+  text-align: center;
+  box-sizing: border-box;
+  padding-top: 22px;
+}
+#center span { display: block; white-space: nowrap; overflow: hidden; }
+.c-title { font-size: 12px; letter-spacing: 1.5px; color: #a8a29e; height: 16px; }
+.c-main { font-size: 26px; font-weight: 800; line-height: 32px; height: 32px; }
+.c-detail { font-size: 15px; line-height: 20px; height: 20px; }
+.c-ago { font-size: 14px; color: #a8a29e; line-height: 18px; height: 18px; }
+#center .c-chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0 12px;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #2a1f24;
+  max-width: 140px;
 }
 
-#history-list .time { color: #aaa; }
+/* ---------- Arcos (dial y cronómetro) ---------- */
+.arc { position: absolute; left: 0; top: 0; }
+.arc-track { fill: none; stroke: #2e2a2c; stroke-width: 12; }
+.arc-ticks { fill: none; stroke: #a8a29e; stroke-width: 5; stroke-dasharray: 1.5 77.04; opacity: .6; }
+.arc-fill { fill: none; stroke-width: 12; stroke-linecap: round; }
+.arc-knob { fill: #000; stroke-width: 4; }
+.pulse { -webkit-animation: pulse 2s infinite; animation: pulse 2s infinite; }
 
-/* ---------- Toast ---------- */
-.toast {
+@-webkit-keyframes pulse { 50% { opacity: .45; } }
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* ---------- Dial ---------- */
+.dial-head, .dial-question, .dial-pre, .dial-big, .dial-sub,
+.chrono-label, .chrono-time, .chrono-since {
   position: absolute;
   left: 60px;
   width: 240px;
-  bottom: 24px;
-  padding: 10px 12px;
-  border-radius: 20px;
-  background: #222;
-  color: #fff;
-  font-size: 16px;
   text-align: center;
-  display: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dial-head { top: 50px; font-size: 14px; color: #a8a29e; }
+.dial-question { top: 70px; font-size: 18px; font-weight: 800; }
+.dial-pre { top: 116px; font-size: 15px; color: #a8a29e; height: 20px; }
+.dial-big { top: 136px; font-size: 64px; font-weight: 800; line-height: 70px; }
+.dial-big.small { font-size: 34px; }
+.dial-big .unit { font-size: 20px; margin-left: 4px; }
+.dial-sub { top: 208px; font-size: 14px; color: #a8a29e; }
+
+.round-btn {
+  position: absolute;
+  top: 152px;
+  width: 56px;
+  height: 56px;
+  border: 2px solid #2e2a2c;
+  border-radius: 50%;
+  background: #000;
+  color: #f7f4f0;
+  font-size: 28px;
+  line-height: 50px;
+}
+.round-btn.minus { left: 26px; }
+.round-btn.plus { left: 278px; }
+
+.cta {
+  position: absolute;
+  left: 100px;
+  top: 238px;
+  width: 160px;
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #2a1f24;
+}
+.ghost {
+  position: absolute;
+  left: 112px;
+  top: 302px;
+  width: 136px;
+  height: 40px;
+  border: 1px solid #2e2a2c;
+  border-radius: 20px;
+  background: #000;
+  color: #a8a29e;
+  font-size: 14px;
 }
 
+/* ---------- Cronómetro ---------- */
+.chrono-label { top: 66px; font-size: 16px; color: #a8a29e; }
+.chrono-time { left: 40px; width: 280px; top: 104px; font-size: 68px; font-weight: 800; line-height: 80px; }
+.chrono-since { top: 192px; font-size: 14px; color: #a8a29e; }
+#chrono-stop { left: 90px; width: 180px; top: 232px; font-size: 18px; }
+
+/* ---------- Registro ---------- */
+.log-viewport { position: absolute; left: 0; top: 96px; width: 360px; height: 264px; overflow: hidden; }
+.log-list {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  -webkit-transition: -webkit-transform .18s ease-out;
+  transition: transform .18s ease-out;
+}
+.log-day {
+  height: 56px;
+  box-sizing: border-box;
+  padding: 26px 0 0 70px;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: #a8a29e;
+}
+.log-row {
+  position: relative;
+  display: block;
+  margin-left: 46px;
+  width: 268px;
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  color: #f7f4f0;
+  text-align: left;
+}
+.log-row.sel { background: #2e2a2c; }
+.log-dot {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #2a1f24;
+}
+.log-dot svg { position: absolute; left: 9px; top: 9px; }
+.log-label { position: absolute; left: 60px; top: 8px; width: 140px; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.log-detail { position: absolute; left: 60px; top: 30px; width: 140px; font-size: 13px; color: #a8a29e; white-space: nowrap; overflow: hidden; }
+.log-time { position: absolute; right: 14px; top: 18px; font-size: 16px; }
+.log-empty { padding-top: 60px; text-align: center; font-size: 16px; color: #a8a29e; }
+
+.log-header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 104px;
+  background: #000;
+  border-bottom: 1px solid #2e2a2c;
+  box-sizing: border-box;
+  text-align: center;
+  padding-top: 50px;
+}
+.log-title { font-size: 20px; font-weight: 800; }
+.log-summary { font-size: 13px; color: #a8a29e; }
+
+.log-confirm { position: absolute; left: 0; top: 0; width: 360px; height: 360px; border-radius: 50%; background: #000; }
+.log-confirm-text {
+  position: absolute;
+  left: 50px;
+  top: 110px;
+  width: 260px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 26px;
+}
+.cta.danger { background: #ff8fab; }
+
+/* ---------- Toast con Deshacer ---------- */
+.toast {
+  position: absolute;
+  left: 86px;
+  top: 262px;
+  width: 188px;
+  height: 60px;
+  border: 1px solid #2e2a2c;
+  border-radius: 30px;
+  background: #1c1c1f;
+  box-sizing: border-box;
+  display: none;
+}
 .toast.show { display: block; }
-.toast.undoable { background: #3a3a7a; }
+.toast-text {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 80px;
+  height: 34px;
+  font-size: 13px;
+  line-height: 17px;
+  overflow: hidden;
+}
+.toast-undo {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 24px;
+  background: #ffd6e0;
+  color: #000;
+  font-size: 13px;
+  font-weight: 800;
+}

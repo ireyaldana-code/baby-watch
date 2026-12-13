@@ -5,8 +5,9 @@ Guía para agentes (Claude Code) que trabajan en este repositorio. **Responde y 
 ## Qué es
 
 **BebeLog**: app para el reloj **Samsung Gear S3 Frontier** que permite a los padres registrar con
-un toque las tomas de pecho (izquierdo/derecho, con cronómetro), biberones, cacas, pis, baños,
-sueño y medicinas del bebé, y ver de un vistazo cuánto hace de la última toma.
+uno o dos toques las tomas de pecho (lado y duración con el bisel, o cronómetro), biberones (ml),
+cacas, pis, baños y medicinas del bebé, y ver de un vistazo cuánto hace de la última toma y qué
+pecho toca. Estilo visual «Nube» (`docs/diseno.md`); plan por fases en `docs/plan.md`.
 
 ## Stack (no negociable sin hablarlo antes)
 
@@ -24,9 +25,10 @@ sueño y medicinas del bebé, y ver de un vistazo cuánto hace de la última tom
 app/                 # Proyecto Tizen (lo que va dentro del .wgt)
   config.xml         # Manifiesto: package BbyLog0001, app id BbyLog0001.BebeLog, perfil wearable
   index.html
-  css/style.css      # Diseño para pantalla redonda 360x360
+  css/style.css      # Estilo Nube para pantalla redonda 360x360 (sin flexbox)
+  fonts/             # Nunito 700/800 en .woff + OFL.txt (empaquetada: el reloj no tiene red)
   js/events.js       # Lógica pura: tipos de evento, store, formatos. Testeable en Node (UMD)
-  js/app.js          # UI, bisel, botón atrás, toasts. Depende de window.BabyEvents
+  js/app.js          # UI: inicio (anillo), dial, cronómetro, registro, bisel, atrás, deshacer
 tests/               # node:test: events*.test.js (lógica) y ui.smoke.test.js (UI con jsdom)
 scripts/build.sh     # tizen build-web + tizen package -> dist/BebeLog.wgt
 scripts/deploy.sh    # sdb connect + tizen install + tizen run

@@ -58,15 +58,16 @@ Hito: `events.js` soporta registros a posteriori y migra los datos v1 sin pérdi
 
 Hito: la vista previa a 360×360 se comporta como el prototipo en el estilo elegido.
 
-- [ ] Anillo de 8 acciones: pecho I/D arriba, biberón, pis, caca, baño, medicina, registro. El bisel
+- [x] Anillo de 8 acciones: pecho I/D arriba, biberón, pis, caca, baño, medicina, registro. El bisel
       selecciona y el toque en el centro abre.
-- [ ] Centro: última toma, duración, hace cuánto y lado sugerido.
-- [ ] Pantalla de dial reutilizable: paso 1 duración (o ml en biberón), paso 2 "¿cuándo?", confirmar.
-- [ ] Caca y pis con un solo toque; deshacer 4 s en todos los registros.
-- [ ] Cronómetro en vivo como alternativa al dial.
-- [ ] Pantalla Registro: lista por día con scroll por bisel y borrar con confirmación.
-- [ ] Botón atrás coherente en cada pantalla; textos de 12 caracteres como máximo.
-- [ ] Ampliar `ui.smoke.test.js` con el flujo del dial y capturas con la skill `preview-in-browser`.
+- [x] Centro: última toma, duración, hace cuánto y lado sugerido.
+- [x] Pantalla de dial reutilizable: paso 1 duración (o ml en biberón), paso 2 "¿cuándo?", confirmar.
+- [x] Caca y pis con un solo toque; deshacer 4 s en todos los registros.
+- [x] Cronómetro en vivo como alternativa al dial.
+- [x] Pantalla Registro: lista por día con scroll por bisel y borrar con confirmación.
+- [x] Fuente Nunito 700/800 empaquetada en `app/fonts/` (`.woff`, ~40 KB).
+- [x] Botón atrás coherente en cada pantalla; textos de 12 caracteres como máximo.
+- [x] Ampliar `ui.smoke.test.js` con el flujo del dial y capturas con la skill `preview-in-browser`.
 
 ### Fase 3 · Primera instalación en el reloj (1 día, necesita PC x86-64)
 
@@ -108,5 +109,5 @@ Hito: una semana registrando tomas reales sin perder datos.
 
 ## Próximos pasos
 
-1. Fase 2: llevar el prototipo (estilo Nube) a `app/`.
-2. Buscar un PC x86-64 para la fase 3 mientras se hace la fase 2.
+1. Fase 3: conseguir un PC x86-64 con Tizen Studio y el certificado Samsung, e instalar en el reloj.
+2. Mientras tanto, se puede probar todo en la vista previa (`npm run preview`).

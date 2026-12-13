@@ -25,14 +25,15 @@
   // Catálogo de tipos. `timed: true` => se inicia y se para (duración).
   // Para añadir un tipo nuevo, sigue la skill .claude/skills/add-event-type.
   var EVENT_TYPES = {
-    feed_left:  { label: 'Pecho Izq', short: 'PI', color: '#ff8fab', timed: true },
-    feed_right: { label: 'Pecho Der', short: 'PD', color: '#ff5d8f', timed: true },
-    bottle:     { label: 'Biberón',   short: 'Bi', color: '#ffd166', timed: false },
-    poop:       { label: 'Caca',      short: 'Ca', color: '#a47148', timed: false },
-    pee:        { label: 'Pis',       short: 'Pi', color: '#4cc9f0', timed: false },
-    bath:       { label: 'Baño',      short: 'Ba', color: '#80ed99', timed: false },
-    sleep:      { label: 'Sueño',     short: 'Su', color: '#9d8df1', timed: true },
-    medicine:   { label: 'Medicina',  short: 'Me', color: '#f28482', timed: false }
+  // Colores del estilo Nube (docs/diseno.md).
+    feed_left:  { label: 'Pecho izq.', short: 'PI', color: '#ffb3c6', timed: true },
+    feed_right: { label: 'Pecho der.', short: 'PD', color: '#ff8fab', timed: true },
+    bottle:     { label: 'Biberón',    short: 'Bi', color: '#ffe29a', timed: false },
+    poop:       { label: 'Caca',       short: 'Ca', color: '#e0b48a', timed: false },
+    pee:        { label: 'Pis',        short: 'Pi', color: '#a0e7ff', timed: false },
+    bath:       { label: 'Baño',       short: 'Ba', color: '#b9fbc0', timed: false },
+    sleep:      { label: 'Sueño',      short: 'Su', color: '#9d8df1', timed: true }, // fuera del anillo en la v1
+    medicine:   { label: 'Medicina',   short: 'Me', color: '#cdb4ff', timed: false }
   };
 
   var FEED_SIDES = ['feed_left', 'feed_right'];
@@ -216,6 +217,21 @@
         delete state.active[type];
         return add({ id: newId(begin), type: type, start: begin, end: now(), note: '', source: 'timer' });
       },
+      // Descarta un cronómetro en curso sin guardar nada.
+      cancel: function (type) {
+        assertType(type);
+        if (!isRunning(type)) { return false; }
+        delete state.active[type];
+        save();
+        return true;
+      },
+      // Primer tipo con cronómetro en curso (de entre `types`), o null.
+      runningType: function (types) {
+        for (var i = 0; i < types.length; i++) {
+          if (isRunning(types[i])) { return types[i]; }
+        }
+        return null;
+      },
       // Deshace el último evento registrado en esta sesión (o el más reciente si no hay ninguno).
       // No toca los temporizadores activos.
       undo: function () {
@@ -331,6 +347,28 @@
     return h ? h + ':' + mm + ':' + ss : mm + ':' + ss;
   }
 
+  // Texto corto con el dato del evento: "14 min", "90 ml", "Vitamina D" o "".
+  function formatDetail(ev) {
+    if (typeof ev.end === 'number') { return Math.round((ev.end - ev.start) / MIN_MS) + ' min'; }
+    if (isNum(ev.amount)) { return ev.amount + ' ' + (ev.unit || 'ml'); }
+    if (ev.med) { return ev.med; }
+    return '';
+  }
+
+  // Cabecera de día para el registro: "HOY", "AYER" o "11/12".
+  function dayLabel(ms, nowMs) {
+    var d = new Date(nowMs);
+    d.setHours(0, 0, 0, 0);
+    var today = d.getTime();
+    if (ms >= today) { return 'HOY'; }
+    d.setDate(d.getDate() - 1);
+    if (ms >= d.getTime()) { return 'AYER'; }
+    var x = new Date(ms);
+    var dd = x.getDate();
+    var mm = x.getMonth() + 1;
+    return (dd < 10 ? '0' : '') + dd + '/' + (mm < 10 ? '0' : '') + mm;
+  }
+
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
@@ -343,7 +381,9 @@
     normalize: normalize,
     formatAgo: formatAgo,
     formatClock: formatClock,
-    formatDuration: formatDuration
+    formatDuration: formatDuration,
+    formatDetail: formatDetail,
+    dayLabel: dayLabel
   };
 
   if (typeof module !== 'undefined' && module.exports) {

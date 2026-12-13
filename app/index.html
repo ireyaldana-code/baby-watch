@@ -7,22 +7,68 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Inicio: anillo de 8 acciones + centro con la última toma -->
   <div id="home" class="screen">
     <div id="ring"></div>
-    <div id="center">
-      <div id="center-title">Última toma</div>
-      <div id="center-main">—</div>
-      <div id="center-sub"></div>
-      <button id="to-history" aria-label="Historial">≡</button>
+    <button id="center" aria-label="Abrir acción seleccionada">
+      <span id="center-title" class="c-title">ÚLTIMA TOMA</span>
+      <span id="center-main" class="c-main">—</span>
+      <span id="center-detail" class="c-detail"></span>
+      <span id="center-ago" class="c-ago"></span>
+      <span id="center-chip" class="c-chip"></span>
+    </button>
+  </div>
+
+  <!-- Dial: cantidad/duración/medicina y luego "¿cuándo?" con el bisel -->
+  <div id="dial" class="screen" style="display:none">
+    <svg class="arc" width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
+      <circle class="arc-track" cx="180" cy="180" r="166"></circle>
+      <circle class="arc-ticks" cx="180" cy="180" r="150"></circle>
+      <circle id="dial-arc" class="arc-fill" cx="180" cy="180" r="166" transform="rotate(-90 180 180)"></circle>
+      <circle id="dial-knob" class="arc-knob" cx="180" cy="14" r="11"></circle>
+    </svg>
+    <div id="dial-head" class="dial-head"></div>
+    <div id="dial-question" class="dial-question"></div>
+    <div id="dial-pre" class="dial-pre"></div>
+    <div id="dial-big" class="dial-big"></div>
+    <div id="dial-sub" class="dial-sub"></div>
+    <button id="dial-minus" class="round-btn minus" aria-label="Menos">−</button>
+    <button id="dial-plus" class="round-btn plus" aria-label="Más">+</button>
+    <button id="dial-cta" class="cta"></button>
+    <button id="dial-chrono" class="ghost">▶ Cronómetro</button>
+  </div>
+
+  <!-- Cronómetro en curso -->
+  <div id="chrono" class="screen" style="display:none">
+    <svg class="arc" width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
+      <circle class="arc-track" cx="180" cy="180" r="166"></circle>
+      <circle id="chrono-arc" class="arc-fill pulse" cx="180" cy="180" r="166" transform="rotate(-90 180 180)"></circle>
+    </svg>
+    <div id="chrono-label" class="chrono-label"></div>
+    <div id="chrono-time" class="chrono-time">0:00</div>
+    <div id="chrono-since" class="chrono-since"></div>
+    <button id="chrono-stop" class="cta">Parar y guardar</button>
+    <button id="chrono-cancel" class="ghost">Cancelar</button>
+  </div>
+
+  <!-- Registro por días -->
+  <div id="log" class="screen" style="display:none">
+    <div id="log-viewport" class="log-viewport"><div id="log-list" class="log-list"></div></div>
+    <div class="log-header">
+      <div class="log-title">Registro</div>
+      <div id="log-summary" class="log-summary"></div>
+    </div>
+    <div id="log-confirm" class="log-confirm" style="display:none">
+      <div id="log-confirm-text" class="log-confirm-text"></div>
+      <button id="log-delete" class="cta danger">Borrar</button>
+      <button id="log-keep" class="ghost">Cancelar</button>
     </div>
   </div>
 
-  <div id="history" class="screen" style="display:none">
-    <h1>Historial</h1>
-    <ul id="history-list"></ul>
+  <div id="toast" class="toast">
+    <span id="toast-text" class="toast-text"></span>
+    <button id="toast-undo" class="toast-undo">Deshacer</button>
   </div>
-
-  <div id="toast" class="toast"></div>
 
   <script src="js/events.js"></script>
   <script src="js/app.js"></script>
